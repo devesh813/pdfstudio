@@ -1,0 +1,7 @@
+__pycache__/
+.DS_Store
+.env*
+*.pdf
+*.log
+*.pem
+node_modules/
