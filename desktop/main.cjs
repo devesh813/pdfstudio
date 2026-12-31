@@ -14,9 +14,10 @@ function openEditor(){
     webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,webviewTag:false,devTools:false}
   })
   const view = win.webContents
-  // Open only the three fixed GitHub destinations in the user's browser.
+  // Open only the fixed GitHub destinations in the user's browser.
   // No query strings, document paths or other user data are forwarded.
   const destinations = new Set([
+    'https://github.com/devesh813/pdfstudio/releases/latest',
     'https://github.com/devesh813',
     'https://github.com/devesh813/pdfstudio',
     'https://github.com/devesh813/pdfstudio/issues/new'

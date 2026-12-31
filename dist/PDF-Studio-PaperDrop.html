@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; img-src blob: data:; font-src blob: data:; worker-src blob:; media-src blob: mediastream:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; img-src blob: data:; font-src blob: data:; worker-src blob:; media-src blob: mediastream:; connect-src https://paperdrop.orangemagpie512.chatgpt.site">
 <title>PDF Studio · Offline workspace</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f6f9;color:#1b2034;font:14px/1.5 system-ui,sans-serif;--blue:#4842d6;--line:#e2e3eb;--muted:#656b80}
@@ -88,8 +88,10 @@ nav{gap:8px}.tile .breakup{color:var(--accent)}
 }
 .credits{margin-top:6px;line-height:2}.credits span{padding:0 4px}.credits a{color:var(--blue);text-underline-offset:3px;font-weight:600;white-space:nowrap}
 .credits a:hover{text-decoration-thickness:2px}
+.releaseInfo{margin:12px 0 22px;border:1px solid var(--line);padding:14px;border-radius:12px}
+.releaseInfo a{color:var(--blue);font-weight:650;text-underline-offset:3px}
 </style>
-<header><nav><svg width="35" height="38" viewBox="0 0 35 38"><rect x="1" y="7" width="24" height="30" rx="5" fill="#aca8ff"/><rect x="8" y="1" width="26" height="31" rx="5" fill="#4842d6"/><path d="M14 10h14m-14 6h14m-14 6h8" stroke="white" stroke-width="2.6"/></svg><strong>PDF<span> Studio</span></strong><div class="grow"></div><span class="offline">● &nbsp;Local only · v1.0</span><button id="theme">☾ Dark</button><button class="link" id="help">Help</button></nav></header>
+<header><nav><svg width="35" height="38" viewBox="0 0 35 38"><rect x="1" y="7" width="24" height="30" rx="5" fill="#aca8ff"/><rect x="8" y="1" width="26" height="31" rx="5" fill="#4842d6"/><path d="M14 10h14m-14 6h14m-14 6h8" stroke="white" stroke-width="2.6"/></svg><strong>PDF<span> Studio</span></strong><div class="grow"></div><span class="offline">● &nbsp;Offline · Development</span><button id="theme">☾ Dark</button><button class="link" id="help">Help &amp; About</button></nav></header>
 <main><div class="intro"><div><h1>Build your PDF</h1><p>Arrange pages, sign documents and export your finished PDF.</p></div>
 <div class="row draftLine"><label><input id="autosave" type="checkbox" disabled> Autosave on this device</label><span id="saved" role="status">Off by default · saves one draft including signatures</span></div></div>
 <div class="row" id="recovery" hidden><b class="grow" id="restoreCount"></b><button id="resume" class="primary">Restore draft</button><button id="forget">Delete draft</button></div>
@@ -130,7 +132,7 @@ nav{gap:8px}.tile .breakup{color:var(--accent)}
 <p id="loss" hidden>Compression may convert text to images. Keep original quality for searchable text.</p>
 <div id="result" role="status" hidden></div>
 <button id="save" class="primary" disabled>↓ &nbsp; Download PDF</button>
-</aside></div><footer>Processed on this device &nbsp; · &nbsp; Local edition · No uploads<div class="credits">Developed by <a href="https://github.com/devesh813" target="_blank" rel="noopener noreferrer">devesh813</a> <span>·</span> <a href="https://github.com/devesh813/pdfstudio" target="_blank" rel="noopener noreferrer">View source</a> <span>·</span> <a href="https://github.com/devesh813/pdfstudio/issues/new" target="_blank" rel="noopener noreferrer">Share feedback ↗</a></div></footer></main>
+<button id="share">Share PDF · Link &amp; QR</button></aside></div><footer>Processed on this device &nbsp; · &nbsp; Uploads only when you create a share link<div class="credits">Developed by <a href="https://github.com/devesh813" target="_blank" rel="noopener noreferrer">devesh813</a> <span>·</span> <a href="https://github.com/devesh813/pdfstudio" target="_blank" rel="noopener noreferrer">View source</a> <span>·</span> <a href="https://github.com/devesh813/pdfstudio/issues/new" target="_blank" rel="noopener noreferrer">Share feedback ↗</a></div></footer></main>
 <dialog id="markup">
 <div class="row"><h2 class="grow" id="pageTitle">Mark up page</h2><button id="backMark">Undo</button><button id="forwardMark">Redo</button><button id="discardMark">Cancel</button><button class="primary" id="applyMark">Apply</button></div>
 <div id="markTools" class="row">
@@ -141,7 +143,15 @@ nav{gap:8px}.tile .breakup{color:var(--accent)}
 <div class="row adjust"><small class="grow" id="markHint"></small><button id="smaller" aria-label="Shrink selected">−</button><button id="bigger" aria-label="Enlarge selected">＋</button><button id="removeMark">Delete</button></div>
 </dialog>
 <dialog id="importDialog"><h2>Import signature</h2><p>Check your signature before placing it on the page.</p><div class="checked"><canvas id="sigPreview"></canvas></div><label><input type="checkbox" id="paperOff" checked> Remove white background</label><p id="sigError"></p><div class="row"><button onclick="this.closest('dialog').close()">Cancel</button><button class="primary" id="useImage">Place signature</button></div></dialog>
-
+<dialog id="transfer"><div class="row"><h2 class="grow">Share a PDF</h2><button id="shut">Close</button></div>
+<div id="consent"><p id="summary"></p><p>Only when you create a link, this device encrypts the exported PDF and uploads it to PDF Studio’s online download service. Anyone with the link or QR code can save a copy.</p>
+<label for="ttl">Link expires after</label><select id="ttl"><option value="10">10 minutes</option><option value="60" selected>1 hour</option><option value="1440">24 hours</option></select>
+<p>Up to 10 MB. Expired links stop working immediately. Stored encrypted files are cleaned up on subsequent uploads or access. Revocation cannot remove downloaded copies.</p>
+<button class="primary" id="sendFile">Create link &amp; QR code</button></div>
+<div hidden id="linkPanel"><div id="code"></div><div class="row"><a id="paperLink" style="flex:1;font-weight:650;color:var(--blue)" target="_blank" rel="noreferrer">📄 PaperDrop — Download PDF</a><button id="copyLink" class="primary">Copy link</button></div>
+<details><summary>Show full link</summary><input readonly id="urlText" aria-label="Temporary link"></details><p id="expires"></p><div class="row"><button id="qrDownload">Save QR</button><button id="endShare">Revoke link</button><button class="link" id="another">New link</button></div></div>
+<p role="status" id="shareNote"></p><div id="recent"></div>
+</dialog>
 <dialog id="signature"><div class="row"><h2 class="grow">Your signature</h2><button id="pickSig">Import image</button><input type="file" accept="image/png,image/jpeg,image/webp" id="sigFile" hidden></div><small id="sigMsg">Draw below or import a PNG, JPG or WebP image.</small><p>Press and hold the trackpad with one finger. Use another finger to draw. Lift to start a new stroke.</p>
 <canvas width="1140" height="420" id="pad"></canvas>
 <div class="row"><button id="strokeUndo">Undo stroke</button><button id="wipe">Clear</button><div class="grow"></div><button id="exitPad">Cancel</button><button class="primary" id="place">Place signature</button></div></dialog>
@@ -159,7 +169,11 @@ nav{gap:8px}.tile .breakup{color:var(--accent)}
 <small>Straightening trims the edges. Apply changes before switching photos.</small></div></div>
 <div class="row"><span id="editError" class="grow" role="status"></span><button onclick="this.closest('dialog').close()">Cancel</button><button class="primary" id="apply">Apply edits</button></div>
 </dialog>
-<dialog id="info"><h2>Using PDF Studio</h2><p>Use Ctrl or ⌘ with O to add files, S to export, A to select all, Z to undo or Shift+Z to redo. Delete removes the current selection. Double-click a thumbnail and use arrows to browse, + and − to zoom, 0 to fit and Esc to close.</p><p>Click any page and use the shared toolbar above the thumbnails. Under Sign &amp; annotate, choose Signature to draw or import an image. Use Edit photo to crop or clean up a scan. Check pages to rotate, remove or extract them. Under Export, enter ranges such as 1-3, 5 to create one PDF or a ZIP of separate files. Compression can turn text into an image. Choose files, drag them here or paste a screenshot. Add more at any time. Blank pages go at the end. Drag them into place or use the arrows. Select two or more photos and choose Combine photos. Use Separate photos to put each photo back on its own page.</p><p>Photo size controls how much of a page your image fills. Limit size for sharpness keeps photos at 200 pixels per inch or higher by adding white space. Enlarging a small image cannot restore missing detail.</p><p>Original colour preserves PDF text when resizing. Grayscale PDF pages become images at up to 300 dpi. Use unsigned, unlocked PDFs without interactive forms or annotations.</p><p>Names come from PDF text or English text recognition on a leading page. Check the suggestion before sharing. Choose Camera to grant temporary camera access. Close the camera to stop the feed.</p><p>Autosave is optional. It stores one draft including signatures in this browser. Wait for “Draft saved locally” before closing. Turning it off deletes the draft. Without it, closing or refreshing clears your workspace. Keep the original files and download the result before leaving.</p><button class="primary" onclick="this.parentNode.close()">Got it</button></dialog>
+<dialog id="info"><h2>About PDF Studio</h2>
+<div class="releaseInfo"><b id="appVersion">Development</b> · Build <code id="buildId">local</code>
+<p>Updates are manual. Save your work before opening a new version.</p>
+<a id="checkUpdates" target="_blank" rel="noopener noreferrer" href="https://github.com/devesh813/pdfstudio/releases/latest">Check for updates ↗</a></div>
+<h2>Using PDF Studio</h2><p>Use Ctrl or ⌘ with O to add files, S to export, A to select all, Z to undo or Shift+Z to redo. Delete removes the current selection. Double-click a thumbnail and use arrows to browse, + and − to zoom, 0 to fit and Esc to close.</p><p>Click any page and use the shared toolbar above the thumbnails. Under Sign &amp; annotate, choose Signature to draw or import an image. Use Edit photo to crop or clean up a scan. Check pages to rotate, remove or extract them. Under Export, enter ranges such as 1-3, 5 to create one PDF or a ZIP of separate files. Compression can turn text into an image. Choose files, drag them here or paste a screenshot. Add more at any time. Blank pages go at the end. Drag them into place or use the arrows. Select two or more photos and choose Combine photos. Use Separate photos to put each photo back on its own page.</p><p>Photo size controls how much of a page your image fills. Limit size for sharpness keeps photos at 200 pixels per inch or higher by adding white space. Enlarging a small image cannot restore missing detail.</p><p>Original colour preserves PDF text when resizing. Grayscale PDF pages become images at up to 300 dpi. Use unsigned, unlocked PDFs without interactive forms or annotations.</p><p>Names come from PDF text or English text recognition on a leading page. Check the suggestion before sharing. Choose Camera to grant temporary camera access. Close the camera to stop the feed.</p><p>Autosave is optional. It stores one draft including signatures in this browser. Wait for “Draft saved locally” before closing. Turning it off deletes the draft. Without it, closing or refreshing clears your workspace. Keep the original files and download the result before leaving.</p><button class="primary" onclick="this.parentNode.close()">Got it</button></dialog>
 <dialog id="groupDialog"><h2>Combine on one page</h2><p id="plan"></p><div id="draft"></div><div class="row"><button id="cancelGroup">Cancel</button><div class="grow"></div><button id="confirmGroup" class="primary">Combine on one page</button></div></dialog>
 <dialog id="cam"><div class="row"><h2 class="grow">Capture a page</h2><button id="closeCam">Close</button></div>
 <label id="camPick" hidden>Camera<select id="webcams"></select></label>
@@ -3729,6 +3743,95 @@ $('useImage').onclick=async()=>{
  await decodeSig(image)
  let w=Math.min(.31,.3/ratio);center({kind:'image',w,h:w*ratio,image,color:'#000'})
  $('importDialog').close();$('signature').close()
+}
+const host='https://paperdrop.orangemagpie512.chatgpt.site',links=[]
+let sharing=false,liveLink=null
+const hex=a=>Array.from(a,b=>b.toString(16).padStart(2,'0')).join('')
+async function send(path,body){
+ let r=await fetch(host+path,{method:'POST',body,headers:{'Content-Type':'text/plain'},credentials:'omit',referrerPolicy:'no-referrer'})
+ if(r.status===410)return {gone:true}
+ let result=await r.json()
+ if(!r.ok)throw Error(result.error||'Service unavailable')
+ return result
+}
+function codeFor(url){
+ let qr=qrcode(0,'M');qr.addData(url);qr.make()
+ let count=qr.getModuleCount(),unit=10,c=canvas((count+8)*unit,(count+8)*unit),g=c.getContext('2d')
+ g.fillStyle='white';g.fillRect(0,0,c.width,c.height);g.fillStyle='black'
+ for(let y=0;y<count;y++)for(let x=0;x<count;x++)if(qr.isDark(y,x))g.fillRect((x+4)*unit,(y+4)*unit,unit,unit)
+ return c
+}
+function sharingView(link=null){
+ if(sharing)return
+ liveLink=link;$('shareNote').textContent=''
+ $('consent').hidden=!!link;$('linkPanel').hidden=!link
+ $('recent').replaceChildren()
+ if(link){
+ $('code').replaceChildren(codeFor(link.url));$('paperLink').href=link.url;$('urlText').parentElement.open=false;$('urlText').value=link.url;$('copyLink').textContent='Copy link'
+ $('expires').textContent=link.name+' · expires '+new Date(link.until).toLocaleString()+'. Keep this tab open if you want to revoke early.'
+ }else{
+ $('sendFile').disabled=true
+ try{
+ if(!pages.length)throw Error('Add pages first.')
+ if(['each','split'].includes(val('scope')))throw Error('Select a single PDF export instead of ZIP to share by link.')
+ let ids=sets()[0];$('summary').textContent=downloadName()+' · '+ids.length+' page'+(ids.length===1?'':'s')+' · current export settings'
+ $('sendFile').disabled=false
+ }catch(e){$('summary').textContent=e.message}
+ let available=links.filter(v=>v.until>Date.now())
+ for(let entry of available){
+ let b=document.createElement('button');b.className='link';b.textContent='View link · '+entry.name+' · '+new Date(entry.until).toLocaleTimeString();b.onclick=()=>sharingView(entry);$('recent').append(b)
+ }
+ }
+}
+function downloadName(){return (val('filename').trim().replace(/\.pdf$/i,'').replace(/[\\/:*?"<>|]/g,'_')||'Document')+'.pdf'}
+$('share').onclick=()=>{sharingView();$('transfer').showModal()}
+$('shut').onclick=()=>$('transfer').close()
+$('transfer').oncancel=e=>{if(sharing)e.preventDefault()}
+$('another').onclick=()=>sharingView()
+$('sendFile').onclick=async()=>{
+ if(sharing)return
+ sharing=true;$('sendFile').disabled=$('shut').disabled=$('ttl').disabled=true
+ try{
+ if(!crypto.subtle)throw Error('Encrypted sharing needs a secure browser window. Open the app directly or use the laptop launcher.')
+ if(val('qualityMode')==='target'&&!(+val('limit')>=.01))throw Error('Check the target size first.')
+ $('shareNote').textContent='Building the PDF on your device…'
+ let bytes=await output(sets()[0],1)
+ if(bytes.length>10000000)throw Error('Your PDF exceeds 10 MB. Choose Compact or a smaller target and try again.')
+ if(val('qualityMode')==='target'&&bytes.length>+val('limit')*1e6&&!confirm('The PDF is above your target at '+mb(bytes.length)+'. Share anyway?'))throw Error('Cancelled. No upload made.')
+ let name=downloadName(),title=new TextEncoder().encode(name.slice(0,-4)),raw=new Uint8Array(2+title.length+bytes.length)
+ new DataView(raw.buffer).setUint16(0,title.length);raw.set(title,2);raw.set(bytes,title.length+2)
+ let secret=crypto.getRandomValues(new Uint8Array(32)),iv=crypto.getRandomValues(new Uint8Array(12))
+ let key=await crypto.subtle.importKey('raw',secret,'AES-GCM',false,['encrypt'])
+ let encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,raw)
+ $('shareNote').textContent='Uploading encrypted PDF…'
+ let id=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',secret)).slice(0,16))
+ let reply=await send('/create/'+val('ttl')+'/'+id,new Blob([iv,encrypted],{type:'text/plain'}))
+ if(reply.id!==id||!reply.secret)throw Error('Could not create this link.')
+ let link={...reply,name,url:host+'/#'+btoa(String.fromCharCode(...secret)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')}
+ links.unshift(link);sharing=false;sharingView(link)
+ }catch(e){$('shareNote').textContent='Could not share. '+e.message+' Check your connection if needed.'}
+ finally{sharing=false;$('sendFile').disabled=$('shut').disabled=$('ttl').disabled=false;updateOptions()}
+}
+$('copyLink').onclick=async()=>{
+ let url=liveLink.url
+ try{
+ try{
+ let item=new ClipboardItem({'text/plain':new Blob([url],{type:'text/plain'}),'text/html':new Blob(['<a href="'+url+'"><strong>📄 PaperDrop — Download PDF</strong></a>'],{type:'text/html'})})
+ await navigator.clipboard.write([item])
+ }catch{await navigator.clipboard.writeText(url)}
+ $('copyLink').textContent='Copied'
+ }catch{let box=$('urlText');box.parentElement.open=true;box.focus();box.select();$('shareNote').textContent='Press Ctrl+C or ⌘C to copy the selected link.'}
+}
+$('qrDownload').onclick=()=>codeFor(liveLink.url).toBlob(b=>download(b,'PDF-QR.png'))
+$('endShare').onclick=async()=>{
+ if(sharing)return
+ let l=liveLink
+ $('endShare').disabled=true
+ try{
+ await send('/revoke/'+l.id,l.secret);l.until=0
+ if(l===liveLink){sharingView();$('shareNote').textContent='Link revoked. The QR code also stopped working.'}
+ }catch{$('shareNote').textContent='Could not confirm revocation. Reconnect and retry.'}
+ finally{$('endShare').disabled=false}
 }
 
 render()

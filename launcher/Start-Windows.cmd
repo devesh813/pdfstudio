@@ -7,6 +7,6 @@ if errorlevel 1 (
   py -3 start.py
 )
 if errorlevel 1 (
-  echo This optional launcher needs Python 3. You can also open PDF-Studio-v1.0.html directly.
+  echo This optional launcher needs Python 3. You can also open PDF-Studio.html directly.
   pause
 )

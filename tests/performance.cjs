@@ -8,7 +8,7 @@ async function main(){
  const p=await browser.newPage({offline:true,acceptDownloads:true})
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message))
- await p.goto(pathToFileURL(path.resolve(process.argv[2]||'dist/PDF-Studio-v1.0.html')).href)
+ await p.goto(pathToFileURL(path.resolve(process.argv[2]||'dist/PDF-Studio.html')).href)
  await p.waitForFunction(()=>!!document.getElementById('demo').onclick)
  await p.evaluate(async()=>{
    const input=document.getElementById('files'),batch=new DataTransfer()

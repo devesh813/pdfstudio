@@ -2,19 +2,33 @@
 
 **Build a PDF on your own computer.** Combine files, scan notes, arrange photos, sign pages and export a finished PDF without an account, a server or a connection.
 
-## [Download v1.0](https://github.com/devesh813/pdfstudio/releases/tag/v1.0)
+## [Download the latest stable release](https://github.com/devesh813/pdfstudio/releases/latest)
+
+[![Latest release](https://img.shields.io/github/v/release/devesh813/pdfstudio?label=stable)](https://github.com/devesh813/pdfstudio/releases/latest) · [Release notes and previous versions](https://github.com/devesh813/pdfstudio/releases)
+
+The buttons below follow the latest published build starting with v1.0.1. While the first automated build is pending, use the [v1.0 downloads](https://github.com/devesh813/pdfstudio/releases/tag/v1.0).
 
 | Device | Download | Open |
 | --- | --- | --- |
-| Windows 10/11, x64 | [Windows portable ZIP](https://github.com/devesh813/pdfstudio/releases/download/v1.0/PDF-Studio-v1.0-win32-x64.zip) | Extract everything, then run **PDF Studio.exe** |
-| Mac, Apple silicon | [Mac ARM64 ZIP](https://github.com/devesh813/pdfstudio/releases/download/v1.0/PDF-Studio-v1.0-darwin-arm64.zip) | Extract and open **PDF Studio.app** |
-| Mac, Intel | [Mac Intel ZIP](https://github.com/devesh813/pdfstudio/releases/download/v1.0/PDF-Studio-v1.0-darwin-x64.zip) | Extract and open **PDF Studio.app** |
-| Linux, x64 | [Linux ZIP](https://github.com/devesh813/pdfstudio/releases/download/v1.0/PDF-Studio-v1.0-linux-x64.zip) | Extract to a path without spaces. Run **pdf-studio** in a desktop session with Chromium sandbox support |
-| Browser | [Standalone HTML](https://github.com/devesh813/pdfstudio/releases/download/v1.0/PDF-Studio-v1.0.html) | Save locally and open in a recent Chrome or Edge browser |
+| Windows 10/11, x64 | [Windows portable ZIP](https://github.com/devesh813/pdfstudio/releases/latest/download/PDF-Studio-win32-x64.zip) | Extract everything, then run **PDF Studio.exe** |
+| Mac, Apple silicon | [Mac ARM64 ZIP](https://github.com/devesh813/pdfstudio/releases/latest/download/PDF-Studio-darwin-arm64.zip) | Extract and open **PDF Studio.app** |
+| Mac, Intel | [Mac Intel ZIP](https://github.com/devesh813/pdfstudio/releases/latest/download/PDF-Studio-darwin-x64.zip) | Extract and open **PDF Studio.app** |
+| Linux, x64 | [Linux ZIP](https://github.com/devesh813/pdfstudio/releases/latest/download/PDF-Studio-linux-x64.zip) | Extract to a path without spaces. Run **pdf-studio** in a desktop session with Chromium sandbox support |
+| Browser | [Standalone HTML](https://github.com/devesh813/pdfstudio/releases/latest/download/PDF-Studio.html) | Save locally and open in a recent Chrome or Edge browser |
 
 Desktop downloads include the Electron runtime. Keep the extracted folder together. No Python, npm, app store or local web server is needed. These builds have no publisher certificate or Apple notarization. If your system blocks a build, use the standalone HTML. Keep system security protections enabled.
 
-The GitHub **Code → Download ZIP** also includes the standalone editor under **dist/**. An optional browser launcher in **dist/PDF-Studio-Laptop-v1.0.zip** needs Python 3.8 or newer and uses only the loopback interface.
+[Optional browser launcher](https://github.com/devesh813/pdfstudio/releases/latest/download/PDF-Studio-Laptop.zip) requires Python 3.8 or newer and uses only the loopback interface. **Code → Download ZIP** contains development files. For a versioned build, use Releases.
+
+## Check your version
+
+Open **Help & About** to see the version and short commit ID. **Check for updates** opens the latest stable release in your browser only when clicked. Older copies without this button can use the [same release page](https://github.com/devesh813/pdfstudio/releases/latest). Save your work, download and extract the new package in a fresh folder, and launch the new copy. No background update checks or automatic installation.
+
+## Recent changes
+
+- Faster export after size calculation, with local background PDF assembly and reuse of completed results.
+- Creator and feedback links in the editor. GitHub issues are public, so omit private documents.
+- Tested builds on pull requests, automatic patch releases on main and checksums with every release.
 
 ## First document
 
@@ -33,7 +47,7 @@ Use unlocked PDFs. Interactive forms, existing annotations and certificate signa
 
 ### Optional online sharing
 
-The separate [PaperDrop edition](https://github.com/devesh813/pdfstudio/releases/download/v1.0/PDF-Studio-PaperDrop-v1.0.html) includes **Share PDF**. Only creating a link uploads an encrypted copy to the hosted service. Anyone with the complete link or QR can download it after accepting. Keep the editor tab open for early revocation. Expiry options are 10 minutes, 1 hour and 24 hours. The maximum PDF size is 10 MB. Encrypted objects are cleaned up on later access or uploads. Previously downloaded copies remain accessible.
+The separate [PaperDrop edition](https://github.com/devesh813/pdfstudio/releases/latest/download/PDF-Studio-PaperDrop.html) includes **Share PDF**. Only creating a link uploads an encrypted copy to the hosted service. Anyone with the complete link or QR can download it after accepting. Keep the editor tab open for early revocation. Expiry options are 10 minutes, 1 hour and 24 hours. The maximum PDF size is 10 MB. Encrypted objects are cleaned up on later access or uploads. Previously downloaded copies remain accessible.
 
 ## Build and test
 

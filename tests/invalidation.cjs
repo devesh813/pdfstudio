@@ -19,7 +19,7 @@ async function run(){
     }
    }
   })
-  await p.goto(pathToFileURL(path.resolve('dist/PDF-Studio-v1.0.html')).href)
+  await p.goto(pathToFileURL(path.resolve('dist/PDF-Studio.html')).href)
   await p.waitForFunction(()=>!!document.getElementById('demo').onclick)
   const links=await p.locator('footer a').evaluateAll(nodes=>nodes.map(n=>n.href))
   assert.deepEqual(links,['https://github.com/devesh813','https://github.com/devesh813/pdfstudio','https://github.com/devesh813/pdfstudio/issues/new'])
