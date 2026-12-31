@@ -3,7 +3,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import webbrowser
 
-APP = Path(__file__).with_name("PDF-Studio-v1.0.html")
+APP = Path(__file__).with_name("PDF-Studio.html")
 class LocalApp(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path != "/" or self.headers.get("Host") != "127.0.0.1:%s" % self.server.server_port:

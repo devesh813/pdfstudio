@@ -1,20 +1,71 @@
 name: Package PDF Studio
 on:
-  workflow_dispatch:
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+# Serialize version selection through publication, including manual retries.
+concurrency:
+  group: pdfstudio-${{ github.ref }}
+  queue: max
+
 permissions:
   contents: read
+
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      build: ${{ steps.version.outputs.build }}
+      publish: ${{ steps.version.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: version
+        run: python3 scripts/version.py
+      - run: python3 -m unittest discover -s tests -p 'test_*.py'
+
+  offline:
+    needs: plan
+    runs-on: ubuntu-latest
+    env:
+      STUDIO_VERSION: ${{ needs.plan.outputs.version }}
+      STUDIO_BUILD: ${{ needs.plan.outputs.build }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python3 build.py && node tests/syntax.cjs && node tests/share.cjs
+      - run: npm install --no-save --ignore-scripts playwright@1.56.1
+      - run: CHROMIUM=$(which google-chrome) node tests/offline.cjs
+      - run: CHROMIUM=$(which google-chrome) node tests/performance.cjs
+      - run: CHROMIUM=$(which google-chrome) node tests/invalidation.cjs
+      - uses: actions/upload-artifact@v6
+        with:
+          name: browser
+          path: dist/PDF-Studio*
+          if-no-files-found: error
+
   package:
+    needs: plan
     strategy:
       fail-fast: false
       matrix:
         target: [win32-x64, linux-x64, darwin-arm64, darwin-x64]
     runs-on: ${{ startsWith(matrix.target, 'darwin') && 'macos-latest' || 'ubuntu-latest' }}
+    env:
+      STUDIO_VERSION: ${{ needs.plan.outputs.version }}
+      STUDIO_BUILD: ${{ needs.plan.outputs.build }}
     steps:
-      - uses: actions/checkout@v4
-      - run: python3 build.py && node tests/syntax.cjs && node tests/share.cjs && node --check desktop/main.cjs
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python3 build.py && node --check desktop/main.cjs
       - run: python3 desktop/pack.py ${{ matrix.target }}
       - if: matrix.target == 'linux-x64'
         run: |
@@ -23,50 +74,67 @@ jobs:
           sudo chmod 4755 chrome-sandbox
           xvfb-run -a ./pdf-studio --smoke-test
         timeout-minutes: 2
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: ${{ matrix.target }}
-          path: PDF-Studio-v1.0-*.zip
+          path: PDF-Studio-${{ matrix.target }}.zip
           compression-level: 0
-  offline:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: python3 build.py && npm install --no-save --ignore-scripts playwright@1.56.1
-      - run: CHROMIUM=$(which google-chrome) node tests/offline.cjs
-      - run: CHROMIUM=$(which google-chrome) node tests/performance.cjs
-      - run: CHROMIUM=$(which google-chrome) node tests/invalidation.cjs
+          if-no-files-found: error
+
   windows:
     needs: package
     runs-on: windows-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: win32-x64
       - name: Launch portable Windows app
         timeout-minutes: 3
         shell: pwsh
         run: |
-          Expand-Archive PDF-Studio-v1.0-win32-x64.zip -DestinationPath portable
+          Expand-Archive PDF-Studio-win32-x64.zip -DestinationPath portable
           $proc = Start-Process -FilePath ".\portable\PDF-Studio\PDF Studio.exe" -ArgumentList "--smoke-test" -Wait -PassThru
           if ($proc.ExitCode -ne 0) { throw "Launch failed with exit code $($proc.ExitCode)" }
+
+  verify:
+    needs: [plan, offline, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          path: packages
+          merge-multiple: true
+      - run: python3 scripts/release.py
+        env:
+          STUDIO_VERSION: ${{ needs.plan.outputs.version }}
+          STUDIO_BUILD: ${{ needs.plan.outputs.build }}
+      - name: Summarize tested build
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+          BUILD: ${{ needs.plan.outputs.build }}
+        run: echo "Verified PDF Studio v$VERSION ($BUILD) — four desktops, two browser editions and launcher." >> "$GITHUB_STEP_SUMMARY"
+
   release:
-    needs: [offline, package, windows]
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: [plan, verify]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.plan.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
         with:
           path: packages
           merge-multiple: true
-      - name: Stage verified builds for release
+      - name: Recheck artifacts and publish the verified draft
         env:
+          STUDIO_VERSION: ${{ needs.plan.outputs.version }}
+          STUDIO_BUILD: ${{ needs.plan.outputs.build }}
           GH_TOKEN: ${{ github.token }}
-        run: |
-          cp dist/* packages/
-          cd packages
-          sha256sum PDF-* > SHA256SUMS.txt
-          gh release create v1.0 --draft --target "$GITHUB_SHA" --title "PDF Studio 1.0 · Local desktop edition" --notes-file ../CHANGELOG.md PDF-* SHA256SUMS.txt
+        run: python3 scripts/release.py --publish
