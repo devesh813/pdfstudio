@@ -15,6 +15,7 @@ async function run(){
  await p.goto(pathToFileURL(path.resolve('dist/PDF-Studio-v1.0.html')).href)
  assert.equal(await p.locator('#share').count(),0)
  assert.match(await p.locator('meta[http-equiv]').getAttribute('content'),/connect-src 'none'/)
+ await p.waitForFunction(()=>!!document.getElementById("demo").onclick)
  await p.click('#demo')
  await p.waitForSelector('.tile:nth-child(4)')
  await p.click('#enlarge')

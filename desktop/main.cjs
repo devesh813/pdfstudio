@@ -25,6 +25,7 @@ function openEditor(){
     view.once("did-finish-load",async()=>{
       try{
         const passed=await view.executeJavaScript(`(async()=>{
+          for(let i=0;i<100 && !document.getElementById("blank").onclick;i++)await new Promise(r=>setTimeout(r,80))
           document.getElementById("blank").click()
           return document.querySelectorAll("#grid .tile").length===1 && !document.getElementById("share")
         })()`)

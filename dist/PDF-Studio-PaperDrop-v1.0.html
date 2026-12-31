@@ -3159,8 +3159,7 @@ async function output(ids,part,check,measured){
  }
  return best
 }
-function download(blob,name)
- if(['all','each'].includes(val('scope'))){exportedPages=pages;exportSettings=documentSettings()}{
+function download(blob,name){
  let url=URL.createObjectURL(blob),a=document.createElement('a')
  a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)
 }
