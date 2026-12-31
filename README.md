@@ -44,3 +44,9 @@ Run `python3 build.py` to build both browser editions and the optional launcher 
 The editor source is in app.html. worker.js runs OCR. paperdrop/index.js is the optional hosted service and requires an R2 BUCKET binding. Deploying it is separate from desktop builds.
 
 PDF.js and Tesseract use Apache 2.0. pdf-lib and qrcode-generator use MIT. See the bundled licenses and inline notices.
+
+## Feedback and development
+
+Developed by [devesh813](https://github.com/devesh813). [Share feedback](https://github.com/devesh813/pdfstudio/issues/new) with steps to reproduce, app edition and operating system. GitHub issues are public. Leave out private files and signatures.
+
+New changes go through [feature branches and pull requests](CONTRIBUTING.md). PR builds are for testing. For everyday use, download the latest public release.
