@@ -3465,7 +3465,7 @@ async function readPage(i){
  if(i<0||i>=pages.length)return
  readingPage=i
  const n=++readerVersion
- if(!$('zoom').open)$('zoom').showModal()
+ if(!$('zoom').open){$('zoom').showModal();$('fitZoom').focus()}
  $('zPrev').disabled=i===0;$('zNext').disabled=i+1===pages.length
  $('zCount').textContent=(i+1)+' / '+total()
  $('large').hidden=true;$('zState').textContent='Rendering…'
@@ -3499,10 +3499,11 @@ $('zPrev').onclick=()=>readPage(readingPage-1)
 $('fitZoom').onclick=()=>zoomBy(0)
 $('plusZoom').onclick=()=>zoomBy(1.25)
 $('minusZoom').onclick=()=>zoomBy(.8)
-$('zoom').onkeydown=e=>{
+window.addEventListener('keydown',e=>{
+ if(!$('zoom').open)return
  const action={ArrowRight:'zNext',ArrowLeft:'zPrev','+':'plusZoom','=':'plusZoom','-':'minusZoom','0':'fitZoom'}[e.key]
  if(action){e.preventDefault();$(action).click()}
-}
+})
 window.addEventListener('resize',()=>{if($('zoom').open)fitReader()})
 $('enlarge').onclick=()=>readPage(focusIndex)
 $('fullPreview').onclick=()=>readPage(pos)
