@@ -1,4 +1,4 @@
-const {app, BrowserWindow, dialog, session, Menu} = require('electron')
+const {app, BrowserWindow, dialog, session, Menu, shell} = require('electron')
 const path = require('node:path')
 const {pathToFileURL} = require('node:url')
 const editor = pathToFileURL(path.join(__dirname,'index.html')).href
@@ -14,7 +14,19 @@ function openEditor(){
     webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,webviewTag:false,devTools:false}
   })
   const view = win.webContents
-  view.setWindowOpenHandler(()=>({action:'deny'}))
+  // Open only the three fixed GitHub destinations in the user's browser.
+  // No query strings, document paths or other user data are forwarded.
+  const destinations = new Set([
+    'https://github.com/devesh813',
+    'https://github.com/devesh813/pdfstudio',
+    'https://github.com/devesh813/pdfstudio/issues/new'
+  ])
+  view.setWindowOpenHandler(({url})=>{
+    if(view.getURL()===editor && destinations.has(url)){
+      shell.openExternal(url).catch(()=>dialog.showMessageBox(win,{message:'Could not open your browser.',detail:url}))
+    }
+    return {action:'deny'}
+  })
   view.on('will-navigate',event=>event.preventDefault())
   view.on('will-prevent-unload',event=>{
     const answer=dialog.showMessageBoxSync(win,{type:'question',message:'Leave without exporting your latest edits?',buttons:['Keep editing','Leave'],defaultId:0,cancelId:0})

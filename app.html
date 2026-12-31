@@ -86,6 +86,8 @@ nav{gap:8px}.tile .breakup{color:var(--accent)}
  #drop{min-height:310px}#zoom .row{padding:8px;gap:5px}#zoom button{padding:7px}
  .studio>*{min-width:0}.tabs button{padding:8px}.row{flex-wrap:wrap}
 }
+.credits{margin-top:6px;line-height:2}.credits span{padding:0 4px}.credits a{color:var(--blue);text-underline-offset:3px;font-weight:600;white-space:nowrap}
+.credits a:hover{text-decoration-thickness:2px}
 </style>
 <header><nav><svg width="35" height="38" viewBox="0 0 35 38"><rect x="1" y="7" width="24" height="30" rx="5" fill="#aca8ff"/><rect x="8" y="1" width="26" height="31" rx="5" fill="#4842d6"/><path d="M14 10h14m-14 6h14m-14 6h8" stroke="white" stroke-width="2.6"/></svg><strong>PDF<span> Studio</span></strong><div class="grow"></div><span class="offline">● &nbsp;Offline · v1.0</span><button id="theme">☾ Dark</button><button class="link" id="help">Help</button></nav></header>
 <main><div class="intro"><div><h1>Build your PDF</h1><p>Arrange pages, sign documents and export your finished PDF.</p></div>
@@ -128,7 +130,7 @@ nav{gap:8px}.tile .breakup{color:var(--accent)}
 <p id="loss" hidden>Compression may convert text to images. Keep original quality for searchable text.</p>
 <div id="result" role="status" hidden></div>
 <button id="save" class="primary" disabled>↓ &nbsp; Download PDF</button>
-<button id="share">Share PDF · Link &amp; QR</button></aside></div><footer>Processed on this device &nbsp; · &nbsp; Uploads only when you create a share link</footer></main>
+<button id="share">Share PDF · Link &amp; QR</button></aside></div><footer>Processed on this device &nbsp; · &nbsp; Uploads only when you create a share link<div class="credits">Developed by <a href="https://github.com/devesh813" target="_blank" rel="noopener noreferrer">devesh813</a> <span>·</span> <a href="https://github.com/devesh813/pdfstudio" target="_blank" rel="noopener noreferrer">View source</a> <span>·</span> <a href="https://github.com/devesh813/pdfstudio/issues/new" target="_blank" rel="noopener noreferrer">Share feedback ↗</a></div></footer></main>
 <dialog id="markup">
 <div class="row"><h2 class="grow" id="pageTitle">Mark up page</h2><button id="backMark">Undo</button><button id="forwardMark">Redo</button><button id="discardMark">Cancel</button><button class="primary" id="applyMark">Apply</button></div>
 <div id="markTools" class="row">
@@ -2482,10 +2484,16 @@ var qrcode = function() {
 }));
 
 </script>
-<script>__LIB__</script>
+<script id="pdfLib">__LIB__</script>
 <script type="module">
 const $=id=>document.getElementById(id), {PDFDocument}=PDFLib
-const blobURL=data=>URL.createObjectURL(new Blob([Uint8Array.from(atob(data),v=>v.charCodeAt(0))],{type:'text/javascript'}))
+function decodeBytes(data){
+ if(Uint8Array.fromBase64)return Uint8Array.fromBase64(data)
+ const binary=atob(data),out=new Uint8Array(binary.length)
+ for(let i=0;i<binary.length;i++)out[i]=binary.charCodeAt(i)
+ return out
+}
+const blobURL=data=>URL.createObjectURL(new Blob([decodeBytes(data)],{type:'text/javascript'}))
 let pdf
 try{await import(blobURL('__WORKER__'));pdf=await import(blobURL('__PDF__'))}catch(e){$('msg').hidden=false;$('msg').textContent='PDF reading unavailable. Please open in a recent Chrome or Edge browser.'}
 let pages=[],history=[],pos=0,preview=false,busy=false,drag=-1,revision=0
@@ -2523,7 +2531,7 @@ function stats(){
  $('quality').hidden=!low.length
  $('quality').textContent=low.join(' / ')+'. These photos may look soft. Choose “Limit size for sharpness” or use higher-resolution originals.'
 }
-async function paint(page,ctx,x,y,w,h){
+async function paint(page,ctx,x,y,w,h,decoded){
  if(page.blank){ctx.fillStyle="white";ctx.fillRect(x,y,w,h);return}
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high"
  let obj=page.obj,src=page.pdf?obj.getViewport({scale:1}):obj
@@ -2533,7 +2541,7 @@ async function paint(page,ctx,x,y,w,h){
  if(page.pdf){
  let viewport=obj.getViewport({scale});tmp=canvas(sw,sh)
  await obj.render({canvasContext:tmp.getContext('2d'),viewport}).promise
- }else tmp=await createImageBitmap(obj.file)
+ }else tmp=decoded||await createImageBitmap(obj.file)
  ctx.save();ctx.translate(x+w/2,y+h/2);ctx.rotate(page.rot*Math.PI/180);ctx.drawImage(tmp,-sw/2,-sh/2,sw,sh);ctx.restore()
  if(!page.pdf)tmp.close();else tmp.width=1
 }
@@ -2596,17 +2604,17 @@ async function load(files,capturing=false){
  progress(fileNo,files.length)
  try{
  let group=[]
- async function add(obj,isPdf,suffix=''){
+ async function add(obj,isPdf,suffix='',decoded){
  let page={obj,file,pdf:isPdf,name:file.name+suffix,rot:0},C=canvas(260,330)
  if(isPdf)try{page.heading=heading((await obj.getTextContent()).items.map(x=>x.str).join('\n'))}catch{}
- await paint(page,C.getContext('2d'),0,0,260,330);page.thumb=C.toDataURL();group.push(page)
+ await paint(page,C.getContext('2d'),0,0,260,330,decoded);page.thumb=C.toDataURL();group.push(page)
  }
  message('Reading '+file.name)
  if(/\.pdf$/i.test(file.name)||file.type==='application/pdf'){
  let doc=await pdf.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,useSystemFonts:true}).promise
  for(let i=1;i<=doc.numPages;i++){progress(fileNo+i/doc.numPages,files.length);message('Reading '+file.name+' · '+i+' / '+doc.numPages);await add(await doc.getPage(i),true,' · '+i)}
  }else{
- let im=await createImageBitmap(file);await add({file,width:im.width,height:im.height},false);im.close()
+ let im=await createImageBitmap(file);await add({file,width:im.width,height:im.height},false,'',im)
  }
  fresh.push(...group)
  }catch(e){errors.push(file.name+': '+(e.name==='PasswordException'?'Unlock the PDF before adding it.':e.message))}
@@ -2747,7 +2755,7 @@ async function recognize(page){
  let ctx=C.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,C.width,C.height)
  await paint(page,ctx,0,0,C.width,C.height)
  let img=await (await jpeg(C)).arrayBuffer()
- let lang=await new Response(new Blob([Uint8Array.from(atob('__LANG__'),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+ let lang=await new Response(new Blob([decodeBytes('__LANG__')]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
  let url=blobURL('__OCR__')
  try{
  return await new Promise(resolve=>{
@@ -2978,58 +2986,109 @@ $('bulkDelete').onclick=()=>change(pages.filter(p=>!picks.has(p)))
 $('bulkRotate').onclick=()=>change(pages.map(p=>!picks.has(p)?p:p.items?{...combined(p.items.map(t=>({...t,rot:(t.rot+90)%360}))),marks:p.marks}:{...p,rot:(p.rot+90)%360}))
 $('extract').onclick=()=>{$('scope').value='picked';updateOptions();$('save').click()}
 const jpeg=C=>new Promise(resolve=>C.toBlob(resolve,'image/jpeg',.94))
-async function originalPDF(ids,check){
- let subset=ids.map(i=>({...pages[i]}))
- let doc=await PDFDocument.create(),mapped=new Map(),images=new Map()
- if(val('color')==='Original'){
- for(let file of new Set(subset.filter(p=>p.pdf).map(p=>p.file))){
- let group=subset.filter(p=>p.file===file)
- let src=await PDFDocument.load(await file.arrayBuffer())
- let copies=await doc.copyPages(src,group.map(p=>p.obj.pageNumber-1))
- group.forEach((p,i)=>{let q=copies[i];q.setRotation(PDFLib.degrees((q.getRotation().angle+p.rot)%360));mapped.set(p,q)})
- }}
- for(let i=0;i<subset.length;i++){
- if(check)check();else progress(i+1,subset.length);if(!check)$('save').textContent='Preparing '+(i+1)+' / '+subset.length
- let page=subset[i],{w,h}=dimensions(page),q=mapped.get(page)
- if(q&&val('format')==='keep'&&!page.marks?.length&&!$('numbering').checked){doc.addPage(q);continue}
- let dest=doc.addPage([w,h])
- if(page.blank){await stamp(doc,dest,page,ids[i],w,h);continue}
- if(q){
- if(!q.node.Contents()){await stamp(doc,dest,page,ids[i],w,h);continue}
- let b=q.getCropBox(),form=await doc.embedPage(q,{left:b.x,bottom:b.y,right:b.x+b.width,top:b.y+b.height})
- dest.drawPage(form,placement(b.width,b.height,q.getRotation().angle,w,h,false))
- }else if(!page.pdf){
- for(let cell of boxes(page)){
- let pic=cell.photo,im=images.get(pic.file)
- if(!im){
- let bytes=new Uint8Array(await pic.file.arrayBuffer()),exif=new TextDecoder('latin1').decode(bytes.subarray(0,65536)).includes('Exif')
- if(bytes[0]===255&&bytes[1]===216&&!exif)im=await doc.embedJpg(bytes)
- else if(bytes[0]===137&&bytes[1]===80&&!exif)im=await doc.embedPng(bytes)
- else{
- let C=canvas(pic.obj.width,pic.obj.height),ctx=C.getContext('2d'),bitmap=await createImageBitmap(pic.file)
- ctx.drawImage(bitmap,0,0);bitmap.close()
- im=await doc.embedPng(await (await new Promise(resolve=>C.toBlob(resolve,'image/png'))).arrayBuffer());C.width=1
+// Pure PDF assembly. Only structured-cloneable draw instructions and local
+// files cross the worker boundary. No editor state or network is needed.
+async function assemble(plan,report){
+ const doc=await PDFLib.PDFDocument.create(),copied=new Map(),images=new Map()
+ const {sheets,gray,keep}=plan
+ for(const file of new Set(sheets.filter(p=>p.pdf).map(p=>p.file))){
+  const group=sheets.filter(p=>p.file===file)
+  const src=await PDFLib.PDFDocument.load(await file.arrayBuffer())
+  const copies=await doc.copyPages(src,group.map(p=>p.index))
+  group.forEach((p,i)=>{
+   const q=copies[i]
+   q.setRotation(PDFLib.degrees((q.getRotation().angle+p.rot)%360))
+   copied.set(p,q)
+  })
  }
- images.set(pic.file,im)
+ async function embed(file){
+  if(!gray){
+   const bytes=new Uint8Array(await file.arrayBuffer())
+   const exif=new TextDecoder('latin1').decode(bytes.subarray(0,65536)).includes('Exif')
+   if(!exif&&bytes[0]===255&&bytes[1]===216)return doc.embedJpg(bytes)
+   if(!exif&&bytes[0]===137&&bytes[1]===80)return doc.embedPng(bytes)
+  }
+  const bitmap=await createImageBitmap(file)
+  const {width,height}=bitmap
+  const c=typeof OffscreenCanvas==='function'?new OffscreenCanvas(width,height):Object.assign(document.createElement('canvas'),{width,height})
+  const ctx=c.getContext('2d')
+  if(gray){ctx.fillStyle='white';ctx.fillRect(0,0,width,height)}
+  ctx.drawImage(bitmap,0,0);bitmap.close()
+  if(gray){
+   const data=ctx.getImageData(0,0,width,height),a=data.data
+   for(let j=0;j<a.length;j+=4)a[j]=a[j+1]=a[j+2]=a[j]*.299+a[j+1]*.587+a[j+2]*.114
+   ctx.putImageData(data,0,0)
+  }
+  const png=c.convertToBlob?await c.convertToBlob():await new Promise(r=>c.toBlob(r))
+  c.width=1
+  return doc.embedPng(await png.arrayBuffer())
  }
- let draw=pictureDraw(cell,h)
- if(val('color')==='Grayscale'){
- let C=canvas(pic.obj.width,pic.obj.height),ctx=C.getContext('2d'),bitmap=await createImageBitmap(pic.file)
- ctx.fillStyle='white';ctx.fillRect(0,0,C.width,C.height);ctx.drawImage(bitmap,0,0);bitmap.close()
- let data=ctx.getImageData(0,0,C.width,C.height),a=data.data
- for(let j=0;j<a.length;j+=4)a[j]=a[j+1]=a[j+2]=a[j]*.299+a[j+1]*.587+a[j+2]*.114
- ctx.putImageData(data,0,0);im=await doc.embedPng(await (await new Promise(resolve=>C.toBlob(resolve,'image/png'))).arrayBuffer());C.width=1
- }
- dest.drawImage(im,draw)
- }
- }else{
- let C=await sheet(ids[i],300,page,false),im=await doc.embedJpg(await (await jpeg(C)).arrayBuffer())
- dest.drawImage(im,{x:0,y:0,width:w,height:h});C.width=1
- }
- await stamp(doc,dest,page,ids[i],w,h)
+ for(const [i,p] of sheets.entries()){
+  report(i+1)
+  const {w,h}=p,q=copied.get(p)
+  if(q&&keep&&!p.ink){doc.addPage(q);continue}
+  const dest=doc.addPage([w,h])
+  if(q&&q.node.Contents()){
+   const b=q.getCropBox()
+   const form=await doc.embedPage(q,{left:b.x,bottom:b.y,right:b.x+b.width,top:b.y+b.height})
+   dest.drawPage(form,placement(b.width,b.height,q.getRotation().angle,w,h,false))
+  }
+  if(p.raster)dest.drawImage(await doc.embedJpg(await p.raster.arrayBuffer()),{x:0,y:0,width:w,height:h})
+  for(const {file,draw} of p.photos){
+   if(!images.has(file))images.set(file,await embed(file))
+   dest.drawImage(images.get(file),draw)
+  }
+  if(p.ink)dest.drawImage(await doc.embedPng(await p.ink.arrayBuffer()),{x:0,y:0,width:w,height:h})
  }
  return doc.save()
 }
+
+async function originalPDF(ids,job,report){
+ const sheets=[],gray=val('color')==='Grayscale',keep=val('format')==='keep'
+ for(const index of ids){
+  job.check()
+  const page=pages[index],{w,h}=dimensions(page),p={w,h,photos:[]}
+  if(page.pdf&&!gray)Object.assign(p,{pdf:true,file:page.file,index:page.obj.pageNumber-1,rot:page.rot})
+  else if(page.pdf){
+   const c=await sheet(index,300,page,false)
+   p.raster=await jpeg(c);c.width=1
+   if(!p.raster)throw Error('Could not render page '+(index+1))
+  }else if(!page.blank){
+   p.photos=boxes(page).map(cell=>({file:cell.photo.file,draw:pictureDraw(cell,h)}))
+  }
+  job.check()
+  if(hasInk(page))p.ink=await inkLayer(page,index,w,h)
+  sheets.push(p)
+ }
+ job.check()
+ const plan={sheets,gray,keep}
+ if(!globalThis.Worker||!globalThis.OffscreenCanvas)return assemble(plan,report)
+ // A short-lived worker releases its PDF buffers on completion or cancellation.
+ const script=new Blob([$('pdfLib').textContent,'\n',placement.toString(),'\n',assemble.toString(),`
+ self.onmessage=async e=>{
+  try{
+   const bytes=await assemble(e.data,n=>postMessage({n}))
+   postMessage({bytes},[bytes.buffer])
+  }catch(error){postMessage({error:error.message||'Unable to build PDF'})}
+ }`],{type:'text/javascript'})
+ const url=URL.createObjectURL(script)
+ let worker
+ try{
+  worker=new Worker(url)
+  return await new Promise((resolve,reject)=>{
+   job.cancel=()=>reject(new Error('Document changed'))
+   worker.onmessage=({data})=>{
+    if(data.n){try{report(data.n)}catch(error){reject(error)}}
+    else if(data.error)reject(new Error(data.error))
+    else resolve(data.bytes)
+   }
+   worker.onerror=e=>reject(new Error(e.message||'PDF worker unavailable'))
+   worker.onmessageerror=()=>reject(new Error('PDF worker returned an unreadable file'))
+   worker.postMessage(plan)
+  })
+ }finally{job.cancel=null;worker?.terminate();URL.revokeObjectURL(url)}
+}
+
 function sets(){
  let all=pages.map((p,i)=>i),mode=val('scope')
  if(mode==='each')return all.map(i=>[i])
@@ -3048,7 +3107,42 @@ function sets(){
  })
  return mode==='range'?[parts.flat()]:parts
 }
-let sizeTimer,sizeRev=0,lastSizes='',objectIds=new WeakMap(),serial=0
+// One generation per page selection, order and drawing settings. A click on
+// Download joins an in-flight job instead of starting another render.
+let generation={jobs:new Map(),retained:0}, sizeTimer, lastSizes='', objectIds=new WeakMap(),serial=0
+function changeGeneration(key){
+ clearTimeout(sizeTimer)
+ for(const job of generation?.jobs.values()||[])job.cancel?.()
+ lastSizes=key
+ generation={jobs:new Map(),retained:0}
+}
+function cachedPDF(ids,mode,foreground=false){
+ const owner=generation,key=mode+':'+ids.join(',')
+ let job=owner.jobs.get(key)
+ if(job){
+  if(foreground)job.foreground=true
+  return job.promise
+ }
+ job={foreground,check(){if(owner!==generation)throw Error('Document changed')}}
+ const report=n=>{
+  job.check()
+  if(job.foreground&&busy){
+   progress(n,ids.length)
+   $('save').textContent='Preparing '+n+' / '+ids.length
+  }
+ }
+ owner.jobs.set(key,job)
+ job.promise=(mode==='original'?originalPDF(ids,job,report):compressPDF(ids,145,.78,job.check,report))
+ .then(bytes=>{
+  job.check()
+  // Keep at most 64 MiB across completed PDFs, never persisted to disk.
+  if(owner.retained+bytes.length<=64*1024*1024)owner.retained+=bytes.length
+  else owner.jobs.delete(key)
+  return bytes
+ },error=>{owner.jobs.delete(key);throw error})
+ return job.promise
+}
+
 function scheduleSizes(force=false){
  const opts=$('qualityMode').options
  if(!opts)return
@@ -3057,9 +3151,9 @@ function scheduleSizes(force=false){
  let key=groups?JSON.stringify([zip,groups,groups.map(ids=>ids.map(i=>{
  let page=pages[i];if(!objectIds.has(page))objectIds.set(page,++serial);return objectIds.get(page)
  })),val('format'),val('fit'),val('color'),$('numbering').checked]):''
- if(key===lastSizes)return
- lastSizes=key;clearTimeout(sizeTimer)
- let version=++sizeRev
+ if(key===lastSizes&&!force)return
+ changeGeneration(key)
+ const owner=generation
  let size=n=>n<1e3?n+' B':n<1e6?(n/1e3).toFixed(1)+' KB':(n/1e6).toFixed(2)+' MB'
  function display(a,b){
  opts[0].textContent='Original quality'+(a?' · '+a:'')
@@ -3070,25 +3164,40 @@ function scheduleSizes(force=false){
  if(groups&&groups.reduce((n,ids)=>n+ids.length,0)>40){
  display('on export','on export')
  $('sizePair').textContent='Large project · click to calculate sizes'
- $('sizePair').onclick=()=>{lastSizes='';scheduleSizes(true)}
+ $('sizePair').onclick=()=>{scheduleSizes(true)}
  if(!force)return
  }
  $('sizePair').onclick=null
  if(!groups)return display('','')
  display('…','…')
- const check=()=>{if(version!==sizeRev)throw Error('Changed')}
  sizeTimer=setTimeout(async()=>{
  let a=0,b=0,done=false
  try{
- let lengths=[]
- for(let ids of groups){check();let n=(await originalPDF(ids,check)).length;lengths.push(n);a+=n}
- check();display(size(a),'…');done=true
- for(let [i,ids] of groups.entries()){
- check();let best=await output(ids,i+1,check,{length:lengths[i]});b+=best.length
+  for(const ids of groups){
+   if(owner!==generation)return
+   const building=cachedPDF(ids,'original')
+   // Overlap worker assembly and preview rendering on modest projects only.
+   // Defer high-resolution scans on memory-constrained devices.
+   const overlap=groups.length===1&&ids.length<=12&&(navigator.deviceMemory??4)>=4&&
+    ids.every(i=>{
+     const p=pages[i],{w,h}=dimensions(p)
+     return w*h<1100000&&!hasInk(p)&&(p.pdf||p.blank||photos(p).every(q=>q.obj.width*q.obj.height<=12500000))
+    })
+   const early=overlap?cachedPDF(ids,'small'):null
+   early?.catch(()=>{}) // Original may fail or this generation may be cancelled first.
+   const original=await building
+   if(owner!==generation)return
+   a+=original.length
+   if(groups.length===1){display(size(a),'…');done=true}
+   const compact=await (early||cachedPDF(ids,'small'))
+   if(owner!==generation)return
+   b+=Math.min(original.length,compact.length)
+  }
+  display(size(a),'≈ '+size(b))
+ }catch{
+  if(owner===generation){display(done?size(a):'unavailable','unavailable');lastSizes=''}
  }
- check();display(size(a),'≈ '+size(b))
- }catch{if(version===sizeRev){display(done?size(a):'unavailable','unavailable');lastSizes=''}}
- },550)
+ },140)
 }
 
 function updateOptions(){
@@ -3122,27 +3231,42 @@ function archive(parts){
  return new Blob([...chunks,...directory,record([0x06054b50],0,0,parts.length,parts.length,[size],[offset],0)],{type:'application/zip'})
 }
 const mb=b=>(b/1e6).toFixed(3)+' MB'
-async function output(ids,part,check,measured){
- let original=measured||await originalPDF(ids),mode=check?'small':val('qualityMode')
- if(mode==='original'||!mode)return original
- let limit=mode==='target'?Math.floor(+val('limit')*1e6):Infinity,best=original
- if(mode==='target'&&best.length<=limit)return best
- for(let [dpi,quality] of mode==='small'?[[145,.78]]:[[210,.88],[160,.79],[125,.7],[95,.6],[72,.5]]){
- let doc=await PDFDocument.create()
- for(let [j,i] of ids.entries()){
- if(check){check();await new Promise(r=>setTimeout(r,8));check()}else $('save').textContent='PDF '+part+' · '+(j+1)+' / '+ids.length+' · '+dpi+' dpi'
- let {w,h}=dimensions(pages[i]),dest=doc.addPage([w,h])
- if(pages[i].blank&&!hasInk(pages[i]))continue
- let c=await sheet(i,dpi),blob=await new Promise(r=>c.toBlob(r,'image/jpeg',quality))
- if(!blob)throw Error('Could not compress page '+(i+1))
- let im=await doc.embedJpg(await blob.arrayBuffer());dest.drawImage(im,{x:0,y:0,width:w,height:h});c.width=1
+async function compressPDF(ids,dpi,quality,check,report){
+ const doc=await PDFDocument.create()
+ for(const [j,i] of ids.entries()){
+  check();report(j+1)
+  const {w,h}=dimensions(pages[i]),dest=doc.addPage([w,h])
+  if(pages[i].blank&&!hasInk(pages[i]))continue
+  const c=await sheet(i,dpi)
+  check()
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',quality))
+  c.width=1;check()
+  if(!blob)throw Error('Could not compress page '+(i+1))
+  const im=await doc.embedJpg(await blob.arrayBuffer())
+  dest.drawImage(im,{x:0,y:0,width:w,height:h})
  }
- let bytes=await doc.save()
- if(bytes.length<best.length)best=bytes
- if(best.length<=limit)break
+ check()
+ return doc.save()
+}
+async function output(ids,part){
+ const mode=val('qualityMode'),owner=generation
+ if(mode==='small'){
+  const [a,b]=await Promise.all([cachedPDF(ids,'original',true),cachedPDF(ids,'small',true)])
+  return b.length<a.length?b:a
+ }
+ let best=await cachedPDF(ids,'original',true)
+ if(mode!=='target')return best
+ const limit=Math.floor(+val('limit')*1e6)
+ for(const [dpi,quality] of [[210,.88],[160,.79],[125,.7],[95,.6],[72,.5]]){
+  if(best.length<=limit)break
+  const bytes=await compressPDF(ids,dpi,quality,()=>{
+   if(owner!==generation)throw Error('Document changed')
+  },n=>{$('save').textContent='PDF '+part+' · '+n+' / '+ids.length+' · '+dpi+' dpi'})
+  if(bytes.length<best.length)best=bytes
  }
  return best
 }
+
 function download(blob,name){
  let url=URL.createObjectURL(blob),a=document.createElement('a')
  a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)
@@ -3225,13 +3349,13 @@ function overlayMarks(c,list,index,number=true){
  }
 }
 function hasInk(p){return p.marks?.length||$('numbering').checked}
-async function stamp(doc,dest,p,index,w,h){
- if(!hasInk(p))return
+async function inkLayer(p,index,w,h){
  let scale=Math.min(3,3200/Math.max(w,h)),c=canvas(w*scale,h*scale)
  overlayMarks(c,p.marks,index)
  let blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'))
- let img=await doc.embedPng(await blob.arrayBuffer())
- dest.drawImage(img,{x:0,y:0,width:w,height:h});c.width=1
+ c.width=1
+ if(!blob)throw Error('Unable to encode annotations')
+ return blob
 }
 function paintBoard(){
  if(!basePage)return
