@@ -15,7 +15,7 @@ jobs:
       - run: python3 desktop/pack.py ${{ matrix.target }}
       - if: matrix.target == 'linux-x64'
         run: |
-          cd 'build/linux-x64/PDF Studio'
+          cd 'build/linux-x64/PDF-Studio'
           sudo chown root:root chrome-sandbox
           sudo chmod 4755 chrome-sandbox
           xvfb-run -a ./pdf-studio --smoke-test
@@ -25,3 +25,9 @@ jobs:
           name: ${{ matrix.target }}
           path: PDF-Studio-v1.0-*.zip
           compression-level: 0
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 build.py && npm install --no-save --ignore-scripts playwright@1.56.1
+      - run: CHROMIUM=$(which google-chrome) node tests/offline.cjs

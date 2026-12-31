@@ -63,14 +63,37 @@ nav{gap:8px}.tile .breakup{color:var(--accent)}
 .checked{background:repeating-conic-gradient(#eee 0% 25%,white 0% 50%) 0/20px 20px;display:grid;place-items:center;padding:16px}
 #sigPreview{max-width:100%;max-height:190px}#paperOff{width:auto}#importDialog label{display:block;margin:12px 0}
 @media(max-width:550px){#strip button{font-size:12px;padding:6px}#combineBar{position:static}#strip .grow{display:none}#dock{top:0}#strip{gap:4px}}
+:focus-visible{outline:3px solid #8078ff;outline-offset:3px}
+.intro{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.draftLine{max-width:340px;flex-wrap:wrap;gap:2px}
+#drop{background-size:19px 19px;border-width:1.5px}
+#drop:hover{border-color:var(--blue)}
+#meter{accent-color:var(--blue);width:100%;height:6px;display:block;margin-top:10px}
+#zoom{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0;padding:0;background:#171927;color:#fff}
+#zoom[open]{display:flex;flex-direction:column}
+#zoom .row{padding:12px 18px;background:#222539;justify-content:center;flex-wrap:wrap}
+#zoom button{background:#333750;color:white;border-color:#494e6d}
+#zoom button:hover{background:#524ad6}
+#viewport{overflow:auto;flex:1;display:grid;cursor:grab;padding:12px}
+#viewport:active{cursor:grabbing}
+#large{display:block;margin:auto;max-width:none;max-height:none;box-shadow:0 5px 35px #0005}
+#zCount,#fitZoom{min-width:65px;text-align:center;font-variant-numeric:tabular-nums}
+#scanPage{width:100%;margin-bottom:10px}
+@media(max-width:650px){
+ nav{height:auto;min-height:64px;flex-wrap:wrap;gap:6px;padding:10px 0}
+ nav strong{font-size:18px}.offline{font-size:10px;padding:4px 7px}
+ .intro{margin:16px 0}.intro h1{font-size:26px}.work{padding:12px}
+ #drop{min-height:310px}#zoom .row{padding:8px;gap:5px}#zoom button{padding:7px}
+ .studio>*{min-width:0}.tabs button{padding:8px}.row{flex-wrap:wrap}
+}
 </style>
 <header><nav><svg width="35" height="38" viewBox="0 0 35 38"><rect x="1" y="7" width="24" height="30" rx="5" fill="#aca8ff"/><rect x="8" y="1" width="26" height="31" rx="5" fill="#4842d6"/><path d="M14 10h14m-14 6h14m-14 6h8" stroke="white" stroke-width="2.6"/></svg><strong>PDF<span> Studio</span></strong><div class="grow"></div><span class="offline">● &nbsp;Offline · v1.0</span><button id="theme">☾ Dark</button><button class="link" id="help">Help</button></nav></header>
-<main><div class="intro"><h1>Build your PDF</h1><p>Arrange pages, sign documents and export your finished PDF.</p>
+<main><div class="intro"><div><h1>Build your PDF</h1><p>Arrange pages, sign documents and export your finished PDF.</p></div>
 <div class="row draftLine"><label><input id="autosave" type="checkbox" disabled> Autosave on this device</label><span id="saved" role="status">Off by default · saves one draft including signatures</span></div></div>
 <div class="row" id="recovery" hidden><b class="grow" id="restoreCount"></b><button id="resume" class="primary">Restore draft</button><button id="forget">Delete draft</button></div>
 <div class="studio"><section class="panel work" id="work"><div class="row"><div class="tabs"><button class="active" id="organize">Pages <span id="num">0</span></button><button id="look" disabled>PDF preview</button></div><div class="grow"></div><button class="link" id="undo" disabled>↶ Undo</button><button class="link" id="redo" disabled>↷ Redo</button><button id="add" hidden>+ Add files</button></div>
 <div class="row bar"><button id="camera">◉ &nbsp;Camera</button><button id="blank">＋ Blank page</button><div class="grow"></div><small>PDF · JPG · PNG · WebP</small></div>
-<div id="msg" role="status" hidden></div>
+<progress id="meter" hidden aria-label="Processing"></progress><div id="msg" role="status" hidden></div>
 <div id="drop">
 <svg viewBox="0 0 200 132" width="190" aria-hidden="true">
 <ellipse cx="101" cy="119" rx="73" ry="7" fill="#e6e5fb"/>
@@ -88,7 +111,7 @@ nav{gap:8px}.tile .breakup{color:var(--accent)}
 <button id="earlier" title="Move earlier" aria-label="Move earlier">‹</button><button id="later" title="Move later" aria-label="Move later">›</button>
 <button id="turnPage" title="Rotate" aria-label="Rotate">↻</button><button id="duplicatePage" title="Duplicate" aria-label="Duplicate">⧉</button><button id="removePage" title="Remove" aria-label="Remove">×</button>
 </div>
-<div id="combineBar" class="row" hidden><span class="grow" id="pickText"></span><button id="all" class="link">Select all</button><button class="link" id="unpick">Clear selection</button><button class="link" hidden id="bulkRotate">Rotate</button><button class="link" hidden id="bulkDelete">Remove</button><button class="link" hidden id="extract">Extract</button><button class="primary" id="combine" disabled>Combine photos</button></div></div><div id="grid" hidden></div><div hidden id="preview"><canvas id="paper"></canvas><div class="row"><button id="prev">←</button><span id="side"></span><button id="next">→</button></div></div>
+<div id="combineBar" class="row" hidden><span class="grow" id="pickText"></span><button id="all" class="link">Select all</button><button class="link" id="unpick">Clear selection</button><button class="link" hidden id="bulkRotate">Rotate</button><button class="link" hidden id="bulkDelete">Remove</button><button class="link" hidden id="extract">Extract</button><button class="primary" id="combine" disabled>Combine photos</button></div></div><div id="grid" hidden></div><div hidden id="preview"><canvas id="paper"></canvas><div class="row"><button id="prev">←</button><span id="side"></span><button id="next">→</button><button id="fullPreview">Full window</button></div></div>
 <div class="foot" id="sample">No files handy? <button class="link" id="demo">Try a sample project →</button></div>
 <div class="row" hidden id="tools"><small class="grow">Click a page for tools · Drag to reorder · Tick boxes for bulk actions</small><button class="link" id="clear">Clear all</button></div></section>
 <aside class="panel"><h2>Your PDF</h2>
@@ -101,7 +124,7 @@ nav{gap:8px}.tile .breakup{color:var(--accent)}
 <label for="scope">Pages to include</label><select id="scope"><option value="all">All pages</option><option value="picked">Selected pages</option><option value="range">Custom pages</option><option value="split">Split by ranges · ZIP</option><option value="each">One PDF per page · ZIP</option></select>
 <div id="rangeBox" hidden><label for="ranges">Page numbers</label><input id="ranges" placeholder="1-3, 5, 8-10"><small id="rangeHint"></small></div>
 <label for="qualityMode">File size</label><select id="qualityMode"><option value="original">Original quality</option><option value="small">Compact</option><option value="target">Target size</option></select>
-<small id="sizePair" hidden aria-live="polite" style="margin:6px 0;font-variant-numeric:tabular-nums"></small><div id="targetBox" hidden><label for="limit">Maximum MB per PDF</label><input type="number" id="limit" value="2" step=".1" min=".01"><small>Best effort. If the smallest result is still over the limit, you can decide whether to save it.</small></div>
+<small id="sizePair" tabindex="0" onkeydown="if(event.key==='Enter')this.click()" hidden aria-live="polite" style="margin:6px 0;font-variant-numeric:tabular-nums"></small><div id="targetBox" hidden><label for="limit">Maximum MB per PDF</label><input type="number" id="limit" value="2" step=".1" min=".01"><small>Best effort. If the smallest result is still over the limit, you can decide whether to save it.</small></div>
 <p id="loss" hidden>Compression may convert text to images. Keep original quality for searchable text.</p>
 <div id="result" role="status" hidden></div>
 <button id="save" class="primary" disabled>↓ &nbsp; Download PDF</button>
@@ -135,19 +158,19 @@ nav{gap:8px}.tile .breakup{color:var(--accent)}
 <div class="editLayout"><div>
 <div class="mat"><div id="stage"><canvas id="picture"></canvas><div id="cropFrame"></div></div></div>
 <div class="row"><small class="grow">Drag a rectangle to crop</small><button class="link" id="clearCrop">Clear crop</button></div></div>
-<div class="controls"><label for="mode">Look</label><select id="mode"><option value="colour">Colour</option><option value="gray">Grayscale</option><option value="notes">Clean notes</option></select>
+<div class="controls"><button id="scanPage">Auto crop &amp; clean notes</button><label for="mode">Look</label><select id="mode"><option value="colour">Colour</option><option value="gray">Grayscale</option><option value="notes">Clean notes</option></select>
 <label for="light">Brightness <output id="lightNum"></output></label><input type="range" id="light" min="-60" max="60" value="0">
 <label for="contrast">Contrast <output id="contrastNum"></output></label><input type="range" id="contrast" min="-60" max="100" value="0">
 <label for="tilt">Straighten <output id="tiltNum"></output></label><input type="range" min="-15" max="15" step=".1" id="tilt" value="0">
 <small>Straightening trims the edges. Apply changes before switching photos.</small></div></div>
 <div class="row"><span id="editError" class="grow" role="status"></span><button onclick="this.closest('dialog').close()">Cancel</button><button class="primary" id="apply">Apply edits</button></div>
 </dialog>
-<dialog id="info"><h2>Using PDF Studio</h2><p>Click any page and use the shared toolbar above the thumbnails. Under Sign &amp; annotate, choose Signature to draw or import an image. Use Edit photo to crop or clean up a scan. Check pages to rotate, remove or extract them. Under Export, enter ranges such as 1-3, 5 to create one PDF or a ZIP of separate files. Compression can turn text into an image. Choose files, drag them here or paste a screenshot. Add more at any time. Blank pages go at the end. Drag them into place or use the arrows. Select two or more photos and choose Combine photos. Use Separate photos to put each photo back on its own page.</p><p>Photo size controls how much of a page your image fills. Limit size for sharpness keeps photos at 200 pixels per inch or higher by adding white space. Enlarging a small image cannot restore missing detail.</p><p>Original colour preserves PDF text when resizing. Grayscale PDF pages become images at up to 300 dpi. Use unsigned, unlocked PDFs without interactive forms or annotations.</p><p>Names come from PDF text or English text recognition on a leading page. Check the suggestion before sharing. Choose Camera to grant temporary camera access. Close the camera to stop the feed.</p><p>Autosave is optional. It stores one draft including signatures in this browser. Wait for “Draft saved locally” before closing. Turning it off deletes the draft. Without it, closing or refreshing clears your workspace. Keep the original files and download the result before leaving.</p><button class="primary" onclick="this.parentNode.close()">Got it</button></dialog>
+<dialog id="info"><h2>Using PDF Studio</h2><p>Use Ctrl or ⌘ with O to add files, S to export, A to select all, Z to undo or Shift+Z to redo. Delete removes the current selection. Double-click a thumbnail and use arrows to browse, + and − to zoom, 0 to fit and Esc to close.</p><p>Click any page and use the shared toolbar above the thumbnails. Under Sign &amp; annotate, choose Signature to draw or import an image. Use Edit photo to crop or clean up a scan. Check pages to rotate, remove or extract them. Under Export, enter ranges such as 1-3, 5 to create one PDF or a ZIP of separate files. Compression can turn text into an image. Choose files, drag them here or paste a screenshot. Add more at any time. Blank pages go at the end. Drag them into place or use the arrows. Select two or more photos and choose Combine photos. Use Separate photos to put each photo back on its own page.</p><p>Photo size controls how much of a page your image fills. Limit size for sharpness keeps photos at 200 pixels per inch or higher by adding white space. Enlarging a small image cannot restore missing detail.</p><p>Original colour preserves PDF text when resizing. Grayscale PDF pages become images at up to 300 dpi. Use unsigned, unlocked PDFs without interactive forms or annotations.</p><p>Names come from PDF text or English text recognition on a leading page. Check the suggestion before sharing. Choose Camera to grant temporary camera access. Close the camera to stop the feed.</p><p>Autosave is optional. It stores one draft including signatures in this browser. Wait for “Draft saved locally” before closing. Turning it off deletes the draft. Without it, closing or refreshing clears your workspace. Keep the original files and download the result before leaving.</p><button class="primary" onclick="this.parentNode.close()">Got it</button></dialog>
 <dialog id="groupDialog"><h2>Combine on one page</h2><p id="plan"></p><div id="draft"></div><div class="row"><button id="cancelGroup">Cancel</button><div class="grow"></div><button id="confirmGroup" class="primary">Combine on one page</button></div></dialog>
 <dialog id="cam"><div class="row"><h2 class="grow">Capture a page</h2><button id="closeCam">Close</button></div>
 <label id="camPick" hidden>Camera<select id="webcams"></select></label>
 <video hidden id="cameraView" autoplay muted playsinline></video>
-<p id="cameraStatus" role="status"></p>
+<label><input type="checkbox" id="series"> Capture multiple pages</label><p id="cameraStatus" role="status"></p>
 <div class="row"><button id="take" class="primary" disabled>Capture photo</button><button hidden id="retry">Retry default camera</button><button id="fallback">Choose a photo</button></div>
 <details id="camTips"><summary>Camera help</summary>
 <p>Open the app in its own browser tab. In the browser’s camera settings, allow access and choose your webcam.</p>
@@ -155,7 +178,11 @@ nav{gap:8px}.tile .breakup{color:var(--accent)}
 <p><b>Mac</b> · System Settings → Privacy &amp; Security → Camera. Allow your browser.</p>
 </details>
 <input type="file" id="native" hidden accept="image/*" capture="environment"></dialog>
-<dialog id="zoom"><button onclick="this.parentNode.close()">Close</button><img alt="Enlarged page" id="large"></dialog>
+<dialog id="zoom" aria-label="Full-window preview">
+<div class="row"><button id="zPrev" aria-label="Previous page">←</button><b id="zCount"></b><button id="zNext" aria-label="Next page">→</button>
+<div class="grow"></div><button id="minusZoom" aria-label="Zoom out">−</button><button id="fitZoom" title="Fit page">100%</button><button id="plusZoom" aria-label="Zoom in">+</button><div class="grow"></div>
+<button onclick="this.closest('dialog').close()">Close</button></div>
+<div id="zState" role="status"></div><div id="viewport"><canvas id="large"></canvas></div></dialog>
 <script>//---------------------------------------------------------------------
 //
 // QR Code Generator for JavaScript
@@ -2464,7 +2491,8 @@ try{await import(blobURL('__WORKER__'));pdf=await import(blobURL('__PDF__'))}cat
 let pages=[],history=[],pos=0,preview=false,busy=false,drag=-1,revision=0
 const val=id=>$(id).value, total=()=>pages.length,canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:Math.round(w),height:Math.round(h)})
 function message(t=''){$('msg').hidden=!t;$('msg').textContent=t}
-function lock(y){busy=y;document.body.classList.toggle('busy',y);document.querySelector('main').inert=y}
+function progress(n,max){$('meter').max=max;$('meter').value=n}
+function lock(y){$('meter').hidden=!y;$('meter').removeAttribute('value');busy=y;document.body.classList.toggle('busy',y);document.querySelector('main').inert=y}
 function change(a){future.length=0;picks.clear();history.push(pages);if(history.length>50)history.shift();pages=a;pos=0;preview=false;message();render()}
 function move(i,j){if(i===j||j<0||j>=pages.length||i<0)return;let a=pages.slice();a.splice(j,0,...a.splice(i,1));change(a)}
 const sizes={A3:[297,420],A4:[210,297],A5:[148,210],A6:[105,148],'B5 (ISO)':[176,250],Letter:[215.9,279.4],Legal:[215.9,355.6],Tabloid:[279.4,431.8]}
@@ -2507,7 +2535,7 @@ async function paint(page,ctx,x,y,w,h){
  await obj.render({canvasContext:tmp.getContext('2d'),viewport}).promise
  }else tmp=await createImageBitmap(obj.file)
  ctx.save();ctx.translate(x+w/2,y+h/2);ctx.rotate(page.rot*Math.PI/180);ctx.drawImage(tmp,-sw/2,-sh/2,sw,sh);ctx.restore()
- if(!page.pdf)tmp.close()
+ if(!page.pdf)tmp.close();else tmp.width=1
 }
 async function sheet(index,dpi,page=pages[index],include=true){
  let {w,h}=dimensions(page),s=Math.min(dpi/72,4800/Math.max(w,h)),C=canvas(w*s,h*s),ctx=C.getContext('2d')
@@ -2561,10 +2589,11 @@ function render(){
  $('grid').append(tile)
  })
 }
-async function load(files){
- if(busy||!files.length||document.querySelector("dialog[open]"))return
+async function load(files,capturing=false){
+ if(busy||!files.length||(!capturing&&document.querySelector("dialog[open]")))return
  lock(true);let fresh=[],errors=[]
- for(let file of files){
+ for(let [fileNo,file] of files.entries()){
+ progress(fileNo,files.length)
  try{
  let group=[]
  async function add(obj,isPdf,suffix=''){
@@ -2575,12 +2604,12 @@ async function load(files){
  message('Reading '+file.name)
  if(/\.pdf$/i.test(file.name)||file.type==='application/pdf'){
  let doc=await pdf.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,useSystemFonts:true}).promise
- for(let i=1;i<=doc.numPages;i++){message('Reading '+file.name+' · '+i+' / '+doc.numPages);await add(await doc.getPage(i),true,' · '+i)}
+ for(let i=1;i<=doc.numPages;i++){progress(fileNo+i/doc.numPages,files.length);message('Reading '+file.name+' · '+i+' / '+doc.numPages);await add(await doc.getPage(i),true,' · '+i)}
  }else{
  let im=await createImageBitmap(file);await add({file,width:im.width,height:im.height},false);im.close()
  }
  fresh.push(...group)
- }catch(e){errors.push(file.name+': '+e.message)}
+ }catch(e){errors.push(file.name+': '+(e.name==='PasswordException'?'Unlock the PDF before adding it.':e.message))}
  }
  if(fresh.length)change([...pages,...fresh]);message(errors.join(' • '));lock(false)
 }
@@ -2691,6 +2720,11 @@ $('undo').onclick=()=>restore(history,future)
 $('redo').onclick=()=>restore(future,history)
 window.addEventListener('keydown',e=>{
  if(e.target.matches('input,textarea,select')||document.querySelector('dialog[open]')||busy)return
+ if(e.ctrlKey||e.metaKey){
+ const action={a:'all',s:'save',o:'choose'}[e.key.toLowerCase()]
+ if(action){e.preventDefault();if(action==='choose'||pages.length)$(action).click();return}
+ }
+ if(e.key==='Delete'&&!preview&&pages.length){e.preventDefault();$(picks.size?'bulkDelete':'removePage').click();return}
  if(e.key==='Escape'){picks.clear();syncSelection()}
  if((e.metaKey||e.ctrlKey)&&['z','y'].includes(e.key.toLowerCase())){
  e.preventDefault();(e.shiftKey||e.key.toLowerCase()==='y'?$('redo'):$('undo')).click()
@@ -2843,8 +2877,11 @@ $('take').onclick=async()=>{
  let blob=await jpeg(C)
  if(!blob)throw Error('No photo')
  if(n!==camSeq||!cam.open)return
- endCam()
- await load([new File([blob],'Capture '+(pages.length+1)+'.jpg',{type:'image/jpeg'})])
+ const multiple=$('series').checked
+ if(!multiple)endCam()
+ const count=pages.length
+ await load([new File([blob],'Capture '+(count+1)+'.jpg',{type:'image/jpeg'})],multiple)
+ if(multiple&&n===camSeq){$('take').disabled=false;statusCam(pages.length>count?'Added page '+pages.length+'. Capture another or close to finish.':'Capture failed. Try again.')}
  }catch{if(n===camSeq){$('take').disabled=false;statusCam('Could not save the frame. Try capturing again.')}}
 }
 $('fallback').onclick=()=>{endCam();$('native').click()}
@@ -2952,7 +2989,7 @@ async function originalPDF(ids,check){
  group.forEach((p,i)=>{let q=copies[i];q.setRotation(PDFLib.degrees((q.getRotation().angle+p.rot)%360));mapped.set(p,q)})
  }}
  for(let i=0;i<subset.length;i++){
- if(check)check();else $('save').textContent='Preparing '+(i+1)+' / '+subset.length
+ if(check)check();else progress(i+1,subset.length);if(!check)$('save').textContent='Preparing '+(i+1)+' / '+subset.length
  let page=subset[i],{w,h}=dimensions(page),q=mapped.get(page)
  if(q&&val('format')==='keep'&&!page.marks?.length&&!$('numbering').checked){doc.addPage(q);continue}
  let dest=doc.addPage([w,h])
@@ -3012,7 +3049,7 @@ function sets(){
  return mode==='range'?[parts.flat()]:parts
 }
 let sizeTimer,sizeRev=0,lastSizes='',objectIds=new WeakMap(),serial=0
-function scheduleSizes(){
+function scheduleSizes(force=false){
  const opts=$('qualityMode').options
  if(!opts)return
  let groups,zip=['split','each'].includes(val('scope'))
@@ -3030,6 +3067,13 @@ function scheduleSizes(){
  $('sizePair').hidden=!groups
  $('sizePair').textContent=groups?(zip?'PDFs total · ':'')+'Original '+a+'   /   Compact '+b:''
  }
+ if(groups&&groups.reduce((n,ids)=>n+ids.length,0)>40){
+ display('on export','on export')
+ $('sizePair').textContent='Large project · click to calculate sizes'
+ $('sizePair').onclick=()=>{lastSizes='';scheduleSizes(true)}
+ if(!force)return
+ }
+ $('sizePair').onclick=null
  if(!groups)return display('','')
  display('…','…')
  const check=()=>{if(version!==sizeRev)throw Error('Changed')}
@@ -3099,7 +3143,8 @@ async function output(ids,part,check,measured){
  }
  return best
 }
-function download(blob,name){
+function download(blob,name)
+ if(['all','each'].includes(val('scope'))){exportedPages=pages;exportSettings=documentSettings()}{
  let url=URL.createObjectURL(blob),a=document.createElement('a')
  a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)
 }
@@ -3123,6 +3168,7 @@ $('save').onclick=async()=>{
  if(!confirm(note+' Download anyway?')){status='Cancelled. '+status;return}
  }
  download(blob,name)
+ if(['all','each'].includes(val('scope'))){exportedPages=pages;exportSettings=documentSettings()}
  }catch(e){status='Export failed. '+e.message}
  finally{lock(false);updateOptions();$('result').hidden=false;$('result').textContent=status}
 }
@@ -3408,7 +3454,97 @@ function choosePage(i){picks.clear();setFocus(i);syncSelection()}
 $('editCurrent').onclick=()=>startEdit(focusIndex)
 $('signCurrent').onclick=()=>annotate(focusIndex)
 $('splitCurrent').onclick=()=>splitGroup(focusIndex)
-$('enlarge').onclick=async()=>{let c=await sheet(focusIndex,110);$('large').src=c.toDataURL();$('zoom').showModal()}
+// Full-window reader. Render a single page and discard stale results.
+let readingPage=0,readerVersion=0,magnification=1,pan=null
+function fitReader(){
+ const viewport=$('viewport'),paper=$('large')
+ const fit=Math.min((viewport.clientWidth-36)/paper.width,(viewport.clientHeight-36)/paper.height)
+ paper.style.width=Math.max(1,paper.width*fit*magnification)+'px'
+ $('fitZoom').textContent=Math.round(magnification*100)+'%'
+}
+async function readPage(i){
+ if(i<0||i>=pages.length)return
+ readingPage=i
+ const n=++readerVersion
+ if(!$('zoom').open)$('zoom').showModal()
+ $('zPrev').disabled=i===0;$('zNext').disabled=i+1===pages.length
+ $('zCount').textContent=(i+1)+' / '+total()
+ $('large').hidden=true;$('zState').textContent='Rendering…'
+ try{
+  const c=await sheet(i,175)
+  if(n!==readerVersion)return
+  c.id='large';$('large').replaceWith(c);$('zState').textContent=''
+  fitReader();$('viewport').scrollTo(0,0)
+ }catch{if(n===readerVersion)$('zState').textContent='Could not render this page.'}
+}
+function zoomBy(factor){
+ const v=$('viewport'),x=(v.scrollLeft+v.clientWidth/2)/v.scrollWidth,y=(v.scrollTop+v.clientHeight/2)/v.scrollHeight
+ magnification=factor?clamp(magnification*factor,1,5):1
+ fitReader();v.scrollTo(x*v.scrollWidth-v.clientWidth/2,y*v.scrollHeight-v.clientHeight/2)
+}
+$('viewport').onpointerdown=e=>{
+ if(e.pointerType==='touch')return
+ const v=$('viewport');v.setPointerCapture(e.pointerId)
+ pan=[e.clientX+v.scrollLeft,e.clientY+v.scrollTop]
+}
+$('viewport').onpointermove=e=>{
+ if(pan)$('viewport').scrollTo(pan[0]-e.clientX,pan[1]-e.clientY)
+}
+$('viewport').onlostpointercapture=()=>pan=null
+$('zoom').onclose=()=>{
+ readerVersion++;magnification=1;$('large').width=1
+ if(preview){pos=readingPage;show()}else setFocus(readingPage)
+}
+$('zNext').onclick=()=>readPage(readingPage+1)
+$('zPrev').onclick=()=>readPage(readingPage-1)
+$('fitZoom').onclick=()=>zoomBy(0)
+$('plusZoom').onclick=()=>zoomBy(1.25)
+$('minusZoom').onclick=()=>zoomBy(.8)
+$('zoom').onkeydown=e=>{
+ const action={ArrowRight:'zNext',ArrowLeft:'zPrev','+':'plusZoom','=':'plusZoom','-':'minusZoom','0':'fitZoom'}[e.key]
+ if(action){e.preventDefault();$(action).click()}
+}
+window.addEventListener('resize',()=>{if($('zoom').open)fitReader()})
+$('enlarge').onclick=()=>readPage(focusIndex)
+$('fullPreview').onclick=()=>readPage(pos)
+
+// Detect a brighter sheet against a darker desk. Leave ambiguous images untouched.
+function detectPaper(c){
+ const w=c.width,h=c.height,g=c.getContext('2d'),pixels=g.getImageData(0,0,w,h).data
+ const lum=(x,y)=>{const i=4*(w*y+x);return (.3*pixels[i]+.59*pixels[i+1]+.11*pixels[i+2])}
+ let edge=[],middle=[]
+ for(let y=0;y<h;y+=3)for(let x=0;x<w;x+=3){
+   if(x<.04*w||x>.96*w||y<.04*h||y>.96*h)edge.push(lum(x,y))
+   if(x>.28*w&&x<.72*w&&y>.28*h&&y<.72*h)middle.push(lum(x,y))
+ }
+ const median=a=>a.sort((x,y)=>x-y)[Math.floor(a.length/2)]
+ const dark=median(edge),light=median(middle)
+ if(!(light-dark>32))return null
+ let cols=new Uint32Array(w),rows=new Uint32Array(h)
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(lum(x,y)>(light+dark)/2){cols[x]++;rows[y]++}
+ const span=(a,n)=>[a.findIndex(v=>v>n*.18),a.findLastIndex(v=>v>n*.18)]
+ let [l,r]=span(cols,h),[t,b]=span(rows,w)
+ if(r-l<.32*w||b-t<.32*h||l<1||t<1||r>=w-1||b>=h-1)return null
+ const x=Math.max(0,l/w-.009),y=Math.max(0,t/h-.009)
+ return {x,y,w:Math.min(1,(r+1)/w+.009)-x,h:Math.min(1,(b+1)/h+.009)-y}
+}
+$('scanPage').onclick=()=>{
+ if(!sourceImage)return
+ let page=photos(pages[editIndex])[photoIndex]
+ const base=adjusted(sourceImage,page.rot,{...settings(),mode:'colour',light:0,contrast:0},{x:0,y:0,w:1,h:1},750)
+ const rect=detectPaper(base)
+ if(rect)area=rect
+ $('mode').value='notes';redraw()
+ $('editError').textContent=rect?'Check the crop before applying.':'No clear paper edge. Drag to crop manually.'
+}
+let exportedPages=null,exportSettings=''
+function documentSettings(){return JSON.stringify([val('format'),val('fit'),val('color'),$('numbering').checked])}
+window.addEventListener('beforeunload',e=>{
+ if(pages.length&&(busy||pages!==exportedPages||exportSettings!==documentSettings())){
+   e.preventDefault();e.returnValue=true
+ }
+})
+
 $('duplicatePage').onclick=()=>{let next=pages.slice();next.splice(focusIndex+1,0,{...focused});change(next)}
 $('removePage').onclick=()=>change(pages.filter(p=>p!==focused))
 $('turnPage').onclick=()=>{

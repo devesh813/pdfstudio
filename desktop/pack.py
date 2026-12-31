@@ -20,7 +20,7 @@ if not archive.exists():
     urllib.request.urlretrieve(f'https://github.com/electron/electron/releases/download/v{version}/{filename}', archive)
 if hashlib.sha256(archive.read_bytes()).hexdigest() != checksums[target]:
     sys.exit('Unexpected Electron checksum')
-folder = Path('build')/target/'PDF Studio'
+folder = Path('build')/target/'PDF-Studio'
 if folder.exists():
     shutil.rmtree(folder)
 folder.mkdir(parents=True)
