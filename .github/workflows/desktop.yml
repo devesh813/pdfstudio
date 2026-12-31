@@ -2,6 +2,13 @@ name: Package PDF Studio
 on:
   push:
     branches: [main]
+    # Keep PR checks. Documentation and workflow maintenance alone ship no app.
+    paths-ignore:
+      - README.md
+      - CONTRIBUTING.md
+      - CHANGELOG.md
+      - 'docs/**'
+      - .github/workflows/desktop.yml
   pull_request:
     branches: [main]
   workflow_dispatch:
