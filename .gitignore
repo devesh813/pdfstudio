@@ -5,3 +5,5 @@ __pycache__/
 *.log
 *.pem
 node_modules/
+/build/
+/PDF-Studio-*.zip
