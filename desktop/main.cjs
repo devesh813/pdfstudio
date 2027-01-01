@@ -38,9 +38,28 @@ function openEditor(){
     view.once("did-finish-load",async()=>{
       try{
         const passed=await view.executeJavaScript(`(async()=>{
-          for(let i=0;i<100 && !document.getElementById("blank").onclick;i++)await new Promise(r=>setTimeout(r,80))
-          document.getElementById("blank").click()
-          return document.querySelectorAll("#grid .tile").length===1 && !document.getElementById("share")
+          const el=id=>document.getElementById(id)
+          const waitFor=async(test,step)=>{
+            for(let i=0;i<250;i++){
+              if(test())return
+              await new Promise(r=>setTimeout(r,80))
+            }
+            throw Error('Desktop check timed out during '+step)
+          }
+          const count=()=>document.querySelectorAll('#grid .tile').length
+          const sized=()=>el('sizePair').textContent.includes('≈')
+          await waitFor(()=>el('demo').onclick,'startup')
+          if(el('share'))return false
+          await el('demo').onclick()
+          await waitFor(()=>count()===4&&sized(),'sample import and PDF assembly')
+          const first=document.querySelector('#grid .tile')
+          el('later').click()
+          await waitFor(()=>first===el('grid').children[1]&&sized(),'reorder')
+          el('blank').click()
+          if(count()!==5)return false
+          el('undo').click()
+          await waitFor(()=>count()===4&&sized(),'undo and size calculation')
+          return true
         })()`)
         console.log("Local desktop smoke test",passed)
         app.exit(passed?0:1)

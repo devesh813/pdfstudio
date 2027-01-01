@@ -1,4 +1,16 @@
-export function createDrafts({ $, canvas, decodeSig, lock, message, paint, pdf, render, state, val }) {
+export function createDrafts({
+  replaceWorkspace,
+  $,
+  canvas,
+  decodeSig,
+  lock,
+  message,
+  paint,
+  pdf,
+  render,
+  state,
+  val,
+}) {
   let db,
     saveTimer,
     restoring = false,
@@ -107,12 +119,12 @@ export function createDrafts({ $, canvas, decodeSig, lock, message, paint, pdf, 
       if (val('scope') === 'picked') $('scope').value = 'all'
       $('numbering').checked = data.numbers
       state.manual = true
-      state.pages = next
+      $('autosave').disabled = false
       $('autosave').checked = true
       $('saved').textContent = 'Draft restored'
       $('recovery').hidden = true
-      message()
-      render()
+      $('resume').onclick = null
+      replaceWorkspace(next)
     } catch {
       message('Could not restore the draft. The saved copy is still available.')
     } finally {

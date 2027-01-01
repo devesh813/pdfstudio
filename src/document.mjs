@@ -1,10 +1,19 @@
 export function createDocument({ $, future, history, message, picks, render, state }) {
   function change(a) {
     future.length = 0
-    picks.clear()
     history.push(state.pages)
     if (history.length > 50) history.shift()
-    state.pages = a
+    activate(a)
+  }
+  // A recovered draft replaces the entire workspace, including its history.
+  function replaceWorkspace(pages) {
+    history.length = 0
+    future.length = 0
+    activate(pages)
+  }
+  function activate(pages) {
+    picks.clear()
+    state.pages = pages
     state.pos = 0
     state.preview = false
     message()
@@ -19,15 +28,10 @@ export function createDocument({ $, future, history, message, picks, render, sta
   function restore(from, to) {
     if (!from.length || state.busy) return
     to.push(state.pages)
-    state.pages = from.pop()
-    picks.clear()
-    state.pos = 0
-    state.preview = false
-    message()
-    render()
+    activate(from.pop())
   }
   $('undo').onclick = () => restore(history, future)
   $('redo').onclick = () => restore(future, history)
 
-  return { change, move }
+  return { change, move, replaceWorkspace }
 }

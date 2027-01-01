@@ -67,7 +67,7 @@ const clamp = (x, l, h) => Math.min(h, Math.max(l, x)),
   history = [],
   state = { pages: [], pos: 0, preview: false, busy: false, manual: false }
 const { boxes, dimensions, photos, combined, placement, pictureDraw, isPhoto } = createLayout({ val })
-const { change, move } = createDocument({
+const { change, move, replaceWorkspace } = createDocument({
   $,
   future,
   history,
@@ -117,6 +117,7 @@ const { annotate } = createAnnotations({
   val,
 })
 const { saving, initLocal } = createDrafts({
+  replaceWorkspace,
   $,
   canvas,
   decodeSig,

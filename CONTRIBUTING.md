@@ -29,7 +29,7 @@ python3 build.py
 python3 -m unittest discover -s tests -p 'test_*.py'
 node tests/syntax.cjs
 node tests/share.cjs
-node tests/offline.cjs
+node tests/offline.cjs  # includes the workflow regression suite
 node tests/invalidation.cjs
 node tests/performance.cjs
 ```
@@ -45,3 +45,7 @@ The benchmark creates four single-page PDFs and four 1600 × 2000 images offline
 - **Verify** at Releases → Latest. Check the tag, the seven downloads plus checksum file, and the installed Help & About build against the first eight characters of the merge commit. Running the older executable or HTML still runs older code.
 
 Local builds show Development. CI sets STUDIO_VERSION and STUDIO_BUILD. Do not commit a release number to app.html or manually retag the dist files.
+
+## Preview regression checks
+
+Run `node tests/workflows.cjs path/to/unpacked-browser-artifact` to test the downloaded browser editions directly. The same tests run automatically through `tests/offline.cjs` in CI. The suite uses synthetic documents, fresh browser contexts and a simulated PaperDrop service. It checks draft recovery, signatures, extracted and split PDFs, PNG colors and transparency, QR generation and revocation. Python 3 reads the ZIP entries and verifies their checksums.

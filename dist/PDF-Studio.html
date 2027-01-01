@@ -1387,10 +1387,19 @@ function createLayout({ val }) {
 function createDocument({ $, future, history, message, picks, render, state }) {
   function change(a) {
     future.length = 0
-    picks.clear()
     history.push(state.pages)
     if (history.length > 50) history.shift()
-    state.pages = a
+    activate(a)
+  }
+  // A recovered draft replaces the entire workspace, including its history.
+  function replaceWorkspace(pages) {
+    history.length = 0
+    future.length = 0
+    activate(pages)
+  }
+  function activate(pages) {
+    picks.clear()
+    state.pages = pages
     state.pos = 0
     state.preview = false
     message()
@@ -1405,17 +1414,12 @@ function createDocument({ $, future, history, message, picks, render, state }) {
   function restore(from, to) {
     if (!from.length || state.busy) return
     to.push(state.pages)
-    state.pages = from.pop()
-    picks.clear()
-    state.pos = 0
-    state.preview = false
-    message()
-    render()
+    activate(from.pop())
   }
   $('undo').onclick = () => restore(history, future)
   $('redo').onclick = () => restore(future, history)
 
-  return { change, move }
+  return { change, move, replaceWorkspace }
 }
 
 function createInk({ $, canvas }) {
@@ -2584,7 +2588,19 @@ function createAnnotations({
   return { annotate }
 }
 
-function createDrafts({ $, canvas, decodeSig, lock, message, paint, pdf, render, state, val }) {
+function createDrafts({
+  replaceWorkspace,
+  $,
+  canvas,
+  decodeSig,
+  lock,
+  message,
+  paint,
+  pdf,
+  render,
+  state,
+  val,
+}) {
   let db,
     saveTimer,
     restoring = false,
@@ -2693,12 +2709,12 @@ function createDrafts({ $, canvas, decodeSig, lock, message, paint, pdf, render,
       if (val('scope') === 'picked') $('scope').value = 'all'
       $('numbering').checked = data.numbers
       state.manual = true
-      state.pages = next
+      $('autosave').disabled = false
       $('autosave').checked = true
       $('saved').textContent = 'Draft restored'
       $('recovery').hidden = true
-      message()
-      render()
+      $('resume').onclick = null
+      replaceWorkspace(next)
     } catch {
       message('Could not restore the draft. The saved copy is still available.')
     } finally {
@@ -3967,7 +3983,7 @@ const clamp = (x, l, h) => Math.min(h, Math.max(l, x)),
   history = [],
   state = { pages: [], pos: 0, preview: false, busy: false, manual: false }
 const { boxes, dimensions, photos, combined, placement, pictureDraw, isPhoto } = createLayout({ val })
-const { change, move } = createDocument({
+const { change, move, replaceWorkspace } = createDocument({
   $,
   future,
   history,
@@ -4017,6 +4033,7 @@ const { annotate } = createAnnotations({
   val,
 })
 const { saving, initLocal } = createDrafts({
+  replaceWorkspace,
   $,
   canvas,
   decodeSig,

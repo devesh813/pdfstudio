@@ -69,4 +69,4 @@ async function run(){
  console.log('Offline editor, preview, selection, scan, PDF roundtrip, camera, mobile width and network checks passed')
  }finally{await browser.close()}
 }
-run().catch(e=>{console.error(e);process.exitCode=1})
+run().then(require('./workflows.cjs')).catch(e=>{console.error(e);process.exitCode=1})
