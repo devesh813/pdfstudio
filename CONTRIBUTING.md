@@ -10,6 +10,16 @@ Keep the current public release available while testing new work.
 
 These are contribution guidelines. They do not impose GitHub repository rules or branch protection.
 
+## Editor structure
+
+Edit the HTML shell in `app.html` and styles in `src/studio.css`. The entry point in `src/main.mjs` creates the editor state and passes dependencies to each module. The Python build inlines one named factory per module so both editions work from a local file. Keep each factory in its own file, import it directly from the entry point and use the existing online markers for PaperDrop-only code.
+
+- `files`, `camera`, `naming` and `drafts` handle inputs and local persistence.
+- `document` manages edits and history. Replace the affected page object on every visual edit. Unchanged objects allow `grid` and the compact export cache to reuse work.
+- `layout`, `render` and `ink` produce page geometry and pixels. Update `renderKey` and the size calculation key when adding a setting that changes the output.
+- `sizes` schedules estimates. `exportJobs` shares work with downloads, cancels obsolete jobs and caps completed PDFs at 40 MiB. The in-memory caches allow another 16 MiB for compact pages and 8 MiB for lossless PNG data. These budgets exclude source documents, temporary buffers and undo history.
+- `original` builds a worker plan. Keep `assemble` and `placement` self-contained because they also run inside a worker without DOM access.
+
 ## Local checks
 
 Use Node 22+ and Playwright with Chromium for the browser tests. Set CHROMIUM to your Chrome executable if using an existing installation.
@@ -19,7 +29,7 @@ python3 build.py
 python3 -m unittest discover -s tests -p 'test_*.py'
 node tests/syntax.cjs
 node tests/share.cjs
-node tests/offline.cjs
+node tests/offline.cjs  # includes the workflow regression suite
 node tests/invalidation.cjs
 node tests/performance.cjs
 ```
@@ -35,3 +45,7 @@ The benchmark creates four single-page PDFs and four 1600 × 2000 images offline
 - **Verify** at Releases → Latest. Check the tag, the seven downloads plus checksum file, and the installed Help & About build against the first eight characters of the merge commit. Running the older executable or HTML still runs older code.
 
 Local builds show Development. CI sets STUDIO_VERSION and STUDIO_BUILD. Do not commit a release number to app.html or manually retag the dist files.
+
+## Preview regression checks
+
+Run `node tests/workflows.cjs path/to/unpacked-browser-artifact` to test the downloaded browser editions directly. The same tests run automatically through `tests/offline.cjs` in CI. The suite uses synthetic documents, fresh browser contexts and a simulated PaperDrop service. It checks draft recovery, signatures, extracted and split PDFs, PNG colors and transparency, QR generation and revocation. Python 3 reads the ZIP entries and verifies their checksums.

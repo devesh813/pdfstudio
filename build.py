@@ -21,8 +21,7 @@ ocr = Path("ocr/package")
 
 def offline(html):
     for start, end in [('<button id="share">','</aside>'),
-                       ('<dialog id="transfer">','</dialog>'),
-                       ("const host='https://paperdrop.",'\nrender()\ninitLocal()')]:
+                       ('<dialog id="transfer">','</dialog>')]:
         i = html.index(start)
         j = html.index(end, i)
         if end == '</dialog>':
@@ -32,7 +31,31 @@ def offline(html):
             .replace('Uploads only when you create a share link','Local edition · No uploads')
             .replace('Offline · ','Local only · '))
 
-def bundle(html, name):
+def editor(online):
+    """Inline simple named factory imports so file:// needs no module server."""
+    src = Path("src")
+    main = (src/"main.mjs").read_text(encoding="utf8")
+    if not online:
+        main = re.sub(r"// online:start.*?// online:end", "", main, flags=re.S)
+
+    def inline(match):
+        symbol, filename = match.groups()
+        module = (src/filename).read_text(encoding="utf8")
+        if not module.startswith(f"export function {symbol}("):
+            raise ValueError(f"Unexpected module entry point in {filename}")
+        return module[len("export "):]
+
+    script = re.sub(r"""(?m)^import +\{ (\w+) \} from ['"]\./(\w+\.mjs)['"];?$""", inline, main)
+    if re.search(r"(?m)^(import|export) ", script):
+        raise ValueError("Unbundled editor module")
+    return script
+
+
+def bundle(html, name, online=False):
+    qr = Path("vendor/qrcode.js").read_text(encoding="utf8") if online else ""
+    html = (html.replace("__APP__", editor(online))
+            .replace("__CSS__", Path("src/studio.css").read_text(encoding="utf8"))
+            .replace("__QR__", "<script>" + qr + "</script>" if online else ""))
     assets = dict(PDF=(vendor/'build/pdf.min.mjs').read_bytes(),
                   WORKER=(vendor/'build/pdf.worker.min.mjs').read_bytes(),
                   OCR=(ocr/'tesseract-core-lstm.wasm.js').read_bytes()+b'\n'+Path('worker.js').read_bytes(),
@@ -47,7 +70,7 @@ def bundle(html, name):
     return out
 
 local = bundle(offline(source),'PDF-Studio.html')
-bundle(source,'PDF-Studio-PaperDrop.html')
+bundle(source,'PDF-Studio-PaperDrop.html', online=True)
 with zipfile.ZipFile(dist/'PDF-Studio-Laptop.zip','w',zipfile.ZIP_DEFLATED) as z:
     z.write(local,local.name)
     for name in ['README.txt','Start-Mac.command','Start-Windows.cmd','start.py']:

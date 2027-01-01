@@ -49,7 +49,7 @@ Run `python3 build.py` to build both browser editions and the optional launcher 
 
 `python3 desktop/pack.py win32-x64` packages the local edition from a Unix environment with zip/unzip. Targets also include linux-x64, darwin-x64 and darwin-arm64. Build Mac packages on macOS. The packager verifies official runtime checksums. For offline packaging, set RUNTIME_DIR to a folder containing the matching Electron archive.
 
-The editor source is in app.html. worker.js runs OCR. paperdrop/index.js is the optional hosted service and requires an R2 BUCKET binding. Deploying it is separate from desktop builds.
+The editor starts in [src/main.mjs](src/main.mjs). [app.html](app.html) contains the interface and [src/studio.css](src/studio.css) contains its styles. Run `python3 build.py` to bundle the modules and local assets into standalone HTML files. See the [development guide](CONTRIBUTING.md) for module boundaries and tests. worker.js runs OCR. paperdrop/index.js is the optional hosted service and requires an R2 BUCKET binding. Deploying it is separate from desktop builds.
 
 PDF.js and Tesseract use Apache 2.0. pdf-lib and qrcode-generator use MIT. See the bundled licenses and inline notices.
 
