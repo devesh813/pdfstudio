@@ -49,6 +49,11 @@ async function main(){
    times[mode+'Bytes']=data.length
    assert.equal(data.subarray(0,5).toString(),'%PDF-')
  }
+ for(const [action,id] of [['reorder','later'],['rotate','turnPage']]){
+   await p.evaluate(id=>{window.startEdit=performance.now();document.getElementById(id).click()},id)
+   await p.waitForFunction(()=>document.getElementById('sizePair').textContent.includes('≈'))
+   times[action]=await p.evaluate(()=>Math.round(performance.now()-window.startEdit))
+ }
  times.longestTask=await p.evaluate(()=>Math.max(0,...stalls))
  assert.deepEqual(errors,[])
  console.log(JSON.stringify(times))

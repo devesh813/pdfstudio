@@ -4,6 +4,19 @@ const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path')
 const {pathToFileURL}=require('node:url')
 async function run(){
+ const {createPageCache}=await import('../src/pageCache.mjs')
+ const cache=createPageCache({limit:5}),a={},other={},third={}
+ cache.put(a,'A4',new Uint8Array(3))
+ cache.put(other,'A4',new Uint8Array(2))
+ assert.equal(cache.get(a,'A3'),undefined)
+ assert.equal(cache.get(a,'A4').length,3)
+ cache.put(third,'A4',new Uint8Array(2))
+ assert.equal(cache.get(other,'A4'),undefined,'Evict least recently used page')
+ cache.put(a,'A3',new Uint8Array(1))
+ assert.equal(cache.get(a,'A4'),undefined)
+ cache.prune([third])
+ assert.equal(cache.get(a,'A3'),undefined)
+ assert.equal(cache.get(third,'A4').length,2)
  const b=await chromium.launch({executablePath:process.env.CHROMIUM})
  try{
   const p=await b.newPage({offline:true,acceptDownloads:true})
@@ -11,6 +24,12 @@ async function run(){
   p.on('pageerror',e=>errors.push(e.message))
   p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())})
   await p.addInitScript(()=>{
+   window.encoded=0
+   const encode=HTMLCanvasElement.prototype.toBlob
+   HTMLCanvasElement.prototype.toBlob=function(callback,type,quality){
+    if(type==='image/jpeg'&&quality===0.78)window.encoded++
+    return encode.call(this,callback,type,quality)
+   }
    window.assemblies=0
    window.Worker=class extends Worker{
     postMessage(payload,...rest){
@@ -59,6 +78,26 @@ async function run(){
   await finished()
   const numbered=await save()
   assert.ok(!gray.equals(numbered))
+  const encodes=()=>p.evaluate(()=>window.encoded)
+  const before=await encodes()
+  await p.evaluate(()=>{window.firstTile=document.querySelector('.tile')})
+  await p.click('#later')
+  await finished()
+  assert.equal(await encodes(),before+2,'Both page numbers must change')
+  assert.ok(await p.evaluate(()=>document.querySelectorAll('.tile')[1]===window.firstTile))
+  await p.uncheck('#numbering')
+  await finished()
+  const plain=await encodes()
+  assert.equal(plain,before+4)
+  await p.click('#earlier')
+  await finished()
+  assert.equal(await encodes(),plain,'Unnumbered reorder should reuse both pages')
+  await p.click('#turnPage')
+  await finished()
+  assert.equal(await encodes(),plain+1,'Rotate should encode just the edited page')
+  await p.locator('.tile').nth(1).click()
+  await p.click('#enlarge')
+  assert.equal(await p.locator('#zCount').textContent(),'2 / 2')
   assert.deepEqual(errors,[])
   console.log('In-flight changes, cache reuse, range, grayscale, A5, PDF reimport, A4, numbering, footer and offline checks passed')
  }finally{await b.close()}
